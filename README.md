@@ -1,4 +1,4 @@
-# JellyLooter v4.0.0
+# JellyLooter v4.1.0
 
 **Sync media from remote Jellyfin/Emby servers to your local storage.**
 
@@ -22,9 +22,33 @@ Built by Friendly Media — because your friends' Jellyfin libraries aren't goin
 |----------|-----------|------------------|
 | ![Settings](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/settings.png) | ![Pro](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/pro.png) | ![Stats](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/stats.png) |
 
-| Dashboard layout | Missing episodes | VPN & kill switch (Pro) |
+| Dashboard layout | Details & episode counts | VPN & kill switch (Pro) |
 |------------------|------------------|-------------------------|
-| ![Dashboard](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/dashboard.png) | ![Show](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/show.png) | ![VPN](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/vpn.png) |
+| ![Dashboard](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/dashboard.png) | ![Details](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/details.png) | ![VPN](https://raw.githubusercontent.com/jlightner86/jellylooter/main/screenshots/vpn.png) |
+
+---
+
+## What's New in v4.1.0
+
+### 🎬 Details window
+- Click any poster for a Jellyfin-style details window: backdrop, description, cast, genres, video/audio/subtitle info and seasons, with **Download**, **Download N missing**, **Get better quality**, **Browse episodes** and **Never sync** buttons
+- Shows you partly have say **"You have 23 of 24 episodes"**, and each season shows "✓ All 8" or "7 of 8"
+
+### 🔎 Filters & sorting
+- **Things I have:** hide what you have, hide it unless theirs is better, only what you have, or only better quality than yours
+- **Quality:** 4K, 1080p, HDR, Dolby Vision · **Genre:** the server's own Jellyfin genres
+- **🆕 Newest added** sort for any library (shows by their latest episode), with "today" / "3d ago" on each poster
+
+### 🔄 Sync
+- **🔍 Re-check What I Have** compares your library with the remote one without downloading anything (replaces "Sync Duplicate Media")
+- Progress bar and **Cancel** for both Sync buttons; cancelling removes what that sync queued
+- Sync Media skips anything already in your download queue
+
+### 📱 Phones, foldables & more
+- Rebuilt phone layout: bottom tab bar, ☰ slide-out menu, full-screen windows; Back closes windows and menus
+- **Storage circle** under Download Analytics: how full your download drive is, with free and total space
+- Smoother download speed with a speed limit; browsers no longer offer to save API keys as passwords
+- Fixed: a movie could be saved inside the container instead of `/storage` when Radarr reported a full path
 
 ---
 
@@ -44,7 +68,7 @@ A complete redesign, plus a much faster and more reliable download engine.
 - Your own local server is browse-only
 
 ### 🔄 Sync
-- Map a remote library to a folder; **Sync Media** gets what you don't have, **Sync Duplicate Media** gets everything
+- Map a remote library to a folder; **Sync Media** gets what you don't have
 - Never-sync list (🚫 on any poster)
 - Adding a server automatically finds its libraries
 

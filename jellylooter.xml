@@ -8,28 +8,29 @@
     <Privileged>false</Privileged>
     <Support>https://github.com/jlightner86/jellylooter/issues</Support>
     <Project>https://github.com/jlightner86/jellylooter</Project>
-    <Overview>JellyLooter v4.0.0 - Sync media from remote Jellyfin/Emby servers to your local storage.
-        NEW in v4.0.0:
-        - Redesigned interface (Clean Grid or Dashboard layout) with poster sizes, quality badges and page navigation
-        - Smarter duplicate detection (IMDb/TMDB/TVDB/AniDB IDs plus title and year) - owned items show a green check
-        - Visual folder picker, Season folders and optional Specials, Sync Media / Sync Duplicate Media
-        - Upgrading from v3.x keeps all servers, logins, mappings and settings
-        FREE Features:
-        - Browse and download from 2 remote servers, 1 local server for duplicate detection, 1 sync mapping
-        - Season folders, folder naming with IDs, subtitles, auto-retry
-        - TMDB / TVDB / OMDb metadata keys, download history and basic stats
-        - English, Spanish and German
-        PRO Features ($10 lifetime):
-        - Unlimited servers and sync mappings, up to 10 concurrent downloads
-        - Multi-connection downloads with crash-safe resume and file verification
-        - Download when a server blocks downloads (original-quality stream)
-        - Built-in WireGuard VPN with kill switch (Proton, PIA, Mullvad, IVPN, AirVPN, Windscribe, Surfshark, any WireGuard)
-        - Sonarr / Radarr / Lidarr integration (added automatically when you download)
-        - GPU transcoding (NVIDIA NVENC, Intel QuickSync, AMD VAAPI), scheduling, per-server downloads
-        - Notifications (Discord, Telegram, 80+ services), detailed statistics, holiday themes
-        GPU: NVIDIA - install the Nvidia-Driver plugin, add --runtime=nvidia to Extra Parameters and fill in the NVIDIA variables. Intel/AMD - fill in the /dev/dri device.
-        VPN (Pro): add --cap-add=NET_ADMIN to Extra Parameters.
-        Get Pro: https://lightwave43.gumroad.com/l/rmtmrr</Overview>
+    <Overview>Browse remote Jellyfin and Emby servers like you would in Jellyfin, and download movies and shows straight to your Unraid storage. JellyLooter checks your own library first, so anything you already have shows a green check, and it can spot missing episodes and better-quality copies.
+
+FREE: 2 remote servers, 1 local server for duplicate checks, 1 sync mapping, season folders, subtitles, auto-retry, download history. Works on desktop and phone.
+
+PRO ($10 lifetime): unlimited servers and mappings, up to 10 downloads at once, multi-connection downloads with resume, built-in WireGuard VPN with kill switch, Sonarr/Radarr/Lidarr, GPU transcoding, scheduling, notifications and download analytics.
+
+Setup notes: GPU (NVIDIA) needs the Nvidia-Driver plugin plus --runtime=nvidia in Extra Parameters. Intel/AMD GPU: add the /dev/dri device. VPN needs --cap-add=NET_ADMIN in Extra Parameters.</Overview>
+    <Changes>
+### 2026.12.12 (v4.1.0)
+- Click a poster to open a details page with description, cast, seasons, file info and a Download button; shows list how many episodes you have per season
+- Browse filters: hide or show only what you have, better quality than yours, 4K/1080p/HDR/Dolby Vision, and genre
+- Sort any library by Newest added
+- Sync: new Re-check What I Have, a progress bar and Cancel (replaces Sync Duplicate Media)
+- Storage circle in the sidebar shows free space
+- Rebuilt phone and foldable layout with a bottom tab bar and slide-out menu
+- Fix: movies could save outside your storage folder when Radarr reported a full path
+- Smoother download speed when a speed limit is set; browsers no longer offer to save API keys and passwords
+### 2026.11.27 (v4.0.0)
+- Redesigned interface (Clean Grid or Dashboard), smarter duplicate detection, visual folder picker
+- Download Analytics, missing-episode and better-quality detection
+- Upgrading from v3.x keeps all servers, logins, mappings and settings
+    </Changes>
+    <Date>2026-12-12</Date>
     <Category>MediaApp:Other MediaServer:Other Downloaders:</Category>
     <WebUI>http://[IP]:[PORT:5000]</WebUI>
     <TemplateURL>https://raw.githubusercontent.com/jlightner86/jellylooter/main/jellylooter.xml</TemplateURL>

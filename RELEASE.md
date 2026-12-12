@@ -1,69 +1,49 @@
-# JellyLooter v4.0.0 Release Notes
+# JellyLooter v4.1.0 Release Notes
 
-**A complete redesign with a faster, crash-safe download engine.**
+**See more before you download, find things faster, and a layout that works on your phone.**
 
-Upgrading from v3.x? Just update the container — servers, logins, sync mappings, settings and your Pro license carry over automatically (the old config is backed up as `looter_config.json.v3-backup.json`).
+Just update the container. All servers, settings, sync mappings and your Pro license carry over.
 
 ---
 
-## 🆕 Highlights
+## 🆕 What's new
 
-### 🖼️ New interface
-- Two layouts: **Clean Grid** (default) and **Dashboard**, switchable in Settings
-- Posters with quality badges (4K / 1080p / HDR / Dolby Vision), ratings and the size of each movie or show
-- Page navigation (Previous / Next / Page x of y / jump), 25–100 items per page, 3–8 posters per row
-- Download panel and sidebar stay in place while you scroll
-- Settings split into **General / Pro / Advanced** with your license status on top
-- English, Spanish and German
+### 🎬 Details window
+- Click any poster for a Jellyfin-style details window: backdrop, description, cast, genres, video/audio/subtitle info, seasons and an IMDb link
+- Buttons for **Download**, **Download N missing**, **Get better quality**, **Browse episodes** and **Never sync**. The buttons and badges on the posters themselves are unchanged
+- Shows you partly have say **"You have 23 of 24 episodes"**, and each season shows "✓ All 8" or "7 of 8"
+- ✕, Esc or your phone's Back button closes it
 
-### ✅ Never download the same thing twice
-- Your local server is matched by IMDb, TMDB, TVDB, AniDB and other IDs **plus** title and year
-- Owned items show a green ✓ and hide the download button; finished downloads are marked instantly
-- The local server is browse-only
-
-### 📁 Downloads land in the right place
-- Visual folder picker with breadcrumbs, subfolder tiles and "New Folder"
-- Shows always go into `Season NN` folders; specials are offered separately and saved in `Specials`
-
-### 🧩 Missing episodes & airing status
-- Owned shows display "−N" when episodes are missing; the show page offers "Download N missing" into your existing folder
-- Shows display Continuing or Ended; for a show that's still airing, the download window asks whether Sonarr should watch for new episodes
-- Browser Back / Forward work inside JellyLooter
+### 🔎 Filters & sorting
+- **Things I have:** hide what you have, hide it unless theirs is better, only what you have, or only better quality than yours
+- **Quality:** 4K, 1080p, HDR, Dolby Vision
+- **Genre:** the remote server's own Jellyfin genres
+- **🆕 Newest added:** sort any library by when things arrived (shows by their latest episode); posters show "today", "3d ago" and so on
+- Your sort and filters are remembered
 
 ### 🔄 Sync
-- Library mappings with an editable destination, **Sync Media** and **Sync Duplicate Media**
-- Never-sync list (🚫 on any poster)
-- Sync fills in missing episodes of shows you already own (setting: "Fill In Missing Episodes")
-- Adding a server automatically finds its libraries
+- **🔍 Re-check What I Have** rescans your library and compares it with the remote one without downloading anything. It replaces "Sync Duplicate Media", which re-downloaded everything you already had
+- Both Sync buttons show a **progress bar** with **Cancel**; cancelling removes everything that sync queued that hasn't started
+- Sync Media skips anything already in your download queue, and "Download N missing" asks before queueing
 
-## ⭐ New Pro features
-- **Multi-connection downloads** — large files download in parallel parts (about 2× faster)
-- **Crash-safe resume** — parts resume after an outage; files are size-checked and verified with ffprobe; the queue comes back after a restart or power cut
-- **Download when a server blocks downloads** — downloads the original-quality stream instead (switch in Settings → Pro)
-- **Built-in WireGuard VPN** — Proton, PIA (built-in login + regions), Mullvad, IVPN, AirVPN, Windscribe, Surfshark or any WireGuard config, with an optional **kill switch**. Needs `--cap-add=NET_ADMIN`
-- **Sonarr / Radarr / Lidarr** — the show, movie or artist is added the moment you click Download (monitored, no indexer search), with automatic path detection
-- **Detailed download statistics** — per day, type, server, hour and weekday, top titles, largest and fastest files (Download Analytics in the left sidebar of both layouts)
-- **Better quality available** — titles the remote has in higher resolution are marked ⬆; "Download & replace" swaps them in only after each new file is verified
-- Lowering download/transcode workers pauses the extra one mid-file and resumes it later
+### 📱 Phones & foldables
+- Bottom tab bar (Browse, Downloads, History, Sync, Settings), always visible
+- ☰ slide-out menu with servers, libraries, stats and analytics
+- Settings and other windows fill the screen; your phone's Back button closes windows and menus
+
+### 💾 Storage circle
+- Under Download Analytics: how full the drive behind `/storage` is, with free and total space. Amber at 80%, red at 90%
 
 ## 🚀 Fixes & improvements
-- Much faster downloads — the license was being re-checked on every 64 KB chunk
-- Posters load through JellyLooter, so they work even if your browser can't reach the remote server
-- Saved server keys could be encrypted twice and stop working — fixed, and affected configs repair themselves
-- The local library scan now uses your account and only your local server(s)
-- Sonarr now receives the show's IDs (shows were not being added)
-- TVDB works without a subscriber PIN (only needed for subscriber keys); OMDb has a Test button
-- "Stop after current" now really pauses the queue
-- Every Test button shows its result on the button
-- Free plan allows 1 local + 2 remote servers (previously local and remote shared one limit)
-
-## 🔒 Security
-- Server tokens, *arr keys, VPN keys and passwords are never sent to the browser or included in config exports
-- License backup endpoints require login
-- New license keys must be confirmed by Gumroad when activated
+- A movie could be saved inside the container instead of your storage folder when Radarr reported a full path - fixed
+- Two shows with episode files of the same name no longer block each other in the queue
+- Cancelled downloads no longer come back after a restart
+- Smoother download speed when a speed limit is set (the speed shown is averaged over 5 seconds)
+- Browsers no longer offer to save API keys and server passwords as website logins
+- Community Apps shows the correct release date and a cleaner description
 
 ## 📦 Installation
-See the [README](https://github.com/jlightner86/jellylooter#installation) for Unraid, Docker, Docker Compose and Docker Desktop instructions, plus GPU and VPN setup.
+See the [README](https://github.com/jlightner86/jellylooter#installation) for Unraid, Docker, Docker Compose and Docker Desktop instructions.
 
 ```bash
 docker pull ghcr.io/jlightner86/jellylooter:latest

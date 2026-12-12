@@ -91,7 +91,7 @@ ENCRYPTION_KEY_FILE = '/config/.encryption_key'
 PARTIAL_DOWNLOADS_FILE = '/config/partial_downloads.json'
 METADATA_CACHE_FILE = '/config/metadata_cache.json'  # Pro feature: cached metadata lookups
 
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 
 # Developer-only switches (Pro test activation, transcode test mode). Never set in the public image.
 DEV_MODE = os.environ.get('JELLYLOOTER_DEV') == '1'
@@ -838,7 +838,13 @@ cancelled_tasks = set()
 download_lock = threading.Lock()
 transcode_lock = threading.Lock()  # Separate lock for transcodes
 worker_lock = threading.Lock()
-is_paused = False
+START_PAUSED_FLAG = '/config/.start_paused'   # create this file to start with downloads paused (one time)
+is_paused = os.path.exists(START_PAUSED_FLAG)
+if is_paused:
+    try:
+        os.remove(START_PAUSED_FLAG)
+    except OSError:
+        pass
 log_buffer = deque(maxlen=500)  # Ring buffer for performance
 download_history = deque(maxlen=1000)  # Limited history
 local_id_cache = set()
@@ -2365,7 +2371,7 @@ def auto_resume_partials():
         if not task:
             continue
         with download_lock:
-            pending_display.append({'id': task_id, 'name': f"🔄 {info.get('filename', 'Unknown')}"})
+            pending_display.append({'id': task_id, 'name': f"🔄 {info.get('filename', 'Unknown')}", 'path': info.get('filepath')})
         server = task['server']
         queue_to_server_or_global(task, server.get('id') or server.get('url', 'unknown'), server.get('name'))
         resumed += 1
@@ -3342,6 +3348,7 @@ def server_worker(server_id, server_name):
         
         if tid in cancelled_tasks:
             cancelled_tasks.discard(tid)
+            clear_partial_state(tid)   # don't bring it back after a restart
             server_queue.task_done()
             continue
         
@@ -3519,7 +3526,7 @@ def transcode_worker():
                 with transcode_lock:
                     active_transcodes[tid] = {
                         'id': tid,
-                        'filename': f"ðŸ”„ {filename}",
+                        'filename': f"🔄 {filename}",
                         'total': 100,
                         'current': 0,
                         'speed': 'Starting...',
@@ -3871,7 +3878,9 @@ def _segmented_download(task, partial_file, timeout, speed_limit_kbs, connection
                         raise IOError(f"segment {i}: HTTP {r.status_code}")
                     with open(seg_files[i], 'ab') as f:
                         t0, got = time.time(), 0
-                        for chunk in r.iter_content(1024 * 1024):
+                        # Small reads when a speed limit is set, so the pacing is smooth instead of
+                        # 1 MB bursts followed by multi-second sleeps (shown as speed jumping to 0)
+                        for chunk in r.iter_content(64 * 1024 if per_conn_limit else 1024 * 1024):
                             if tid in cancelled_tasks:
                                 return
                             while is_paused and tid not in cancelled_tasks:
@@ -3899,13 +3908,16 @@ def _segmented_download(task, partial_file, timeout, speed_limit_kbs, connection
     threads = [threading.Thread(target=run_segment, args=(i,), daemon=True) for i in range(len(ranges))]
     for t in threads:
         t.start()
-    last_bytes, last_t = sum(seg_size(i) for i in range(len(ranges))), time.time()
+    # Speed shown = average over the last ~5 seconds, so it doesn't flicker between bursts
+    samples = [(time.time(), sum(seg_size(i) for i in range(len(ranges))))]
     while any(t.is_alive() for t in threads):
         time.sleep(1)
         done = sum(seg_size(i) for i in range(len(ranges)))
         now = time.time()
-        speed = max(0, (done - last_bytes) / (now - last_t)) if now > last_t else 0
-        last_bytes, last_t = done, now
+        samples.append((now, done))
+        samples = [s for s in samples if now - s[0] <= 5.5] or samples[-1:]
+        t_old, b_old = samples[0]
+        speed = max(0, (done - b_old) / (now - t_old)) if now > t_old else 0
         with download_lock:
             if tid in active_downloads:
                 active_downloads[tid].update({
@@ -4067,6 +4079,7 @@ def _download_file(task):
             active_downloads[tid] = {
                 'id': tid,
                 'filename': filename,
+                'filepath': filepath,
                 'total': 0,
                 'current': resume_bytes,
                 'speed': '0 B/s',
@@ -6756,6 +6769,7 @@ def status():
         "cache_time": cache_timestamp,
         "cache_count": len(local_id_cache),
         "scan_progress": dict(scan_progress),
+        "sync_progress": sync_status_public(),
         "queue_size": task_queue.qsize(),
         "transcode_queue_size": transcode_queue.qsize(),
         "worker_count": active_workers,
@@ -6834,8 +6848,20 @@ def get_stats():
         
         # Queue size
         queue_size = task_queue.qsize() + pending_count
-        
+
+        # Space on the drive downloads go to (sidebar circle)
+        disk = None
+        for p in (load_config().get('download_path'), '/storage'):
+            if p and os.path.isdir(p):
+                try:
+                    u = shutil.disk_usage(p)
+                    disk = {'total': u.total, 'free': u.free, 'used_pct': round(100 * (u.total - u.free) / u.total, 1) if u.total else 0}
+                except OSError:
+                    pass
+                break
+
         return jsonify({
+            'disk': disk,
             # Persistent stats (all-time)
             'total_files': dl_stats.get('total_files', 0),
             'total_bytes': dl_stats.get('total_bytes', 0),
@@ -7096,7 +7122,8 @@ def resume_partial():
     with download_lock:
         pending_display.append({
             'id': task_id,
-            'name': f"ðŸ”„ {info.get('filename', 'Unknown')}"
+            'name': f"🔄 {info.get('filename', 'Unknown')}",
+            'path': info.get('filepath'),
         })
     
     # Route to server-specific queue or global queue
@@ -7186,7 +7213,11 @@ def cancel_dl():
     
     elif task_id:
         cancelled_tasks.add(task_id)
-        
+        with download_lock:
+            running = task_id in active_downloads
+        if not running:
+            clear_partial_state(task_id)   # queued only: forget it now so a restart doesn't bring it back
+
         # Check if it's a transcode
         is_transcode = False
         with transcode_lock:
@@ -7644,13 +7675,16 @@ def proxy_item_image(server_id, item_id):
     server = next((s for s in get_all_servers(cfg) if s['id'] == server_id), None)
     if not server:
         return '', 404
+    img_type = request.args.get('type', 'Primary')
+    if img_type not in ('Primary', 'Backdrop', 'Thumb', 'Logo'):
+        img_type = 'Primary'
     try:
-        max_width = max(50, min(int(request.args.get('maxWidth', 300)), 800))
+        max_width = max(50, min(int(request.args.get('maxWidth', 300)), 1600 if img_type == 'Backdrop' else 800))
     except ValueError:
         max_width = 300
     try:
         upstream = requests.get(
-            f"{server['url'].rstrip('/')}/Items/{item_id}/Images/Primary",
+            f"{server['url'].rstrip('/')}/Items/{item_id}/Images/{img_type}",
             headers=get_auth_header(server.get('key', '')),
             params={'maxWidth': max_width, 'quality': 85},
             timeout=15
@@ -7880,6 +7914,13 @@ def compare_with_local(server, headers, uid, item_id):
                 upgrades.append({'remote_id': re_['Id'], 'local_id': le['Id']})
         rq_best = max([_video_rank(e.get('MediaStreams')) for e in r_eps.values()] or [0])
         lq_common = max(lq_counts, key=lq_counts.get) if lq_counts else 0
+        by_season = {}   # {"1": {"total": 10, "have": 8}} for the season cards in the details window
+        for ep_key in r_eps:
+            s = by_season.setdefault(str(ep_key[0]), {'total': 0, 'have': 0})
+            s['total'] += 1
+            if ep_key in l_eps:
+                s['have'] += 1
+        result['by_season'] = by_season
         result.update(total=len(r_eps), have=len(r_eps) - len(missing), missing=len(missing),
                       missing_ids=[r_eps[k]['Id'] for k in missing],
                       missing_labels=[f"S{k[0]:02d}E{k[1]:02d}" for k in missing[:50]],
@@ -8029,6 +8070,114 @@ def api_item_info():
     except Exception:
         pass
     return jsonify(info)
+
+
+@app.route('/api/item_details', methods=['POST'])
+@login_required
+def api_item_details():
+    """Everything the poster details window shows: overview, genres, cast, file info, seasons."""
+    data = request.json or {}
+    item_id = str(data.get('item_id', ''))
+    if not _IMAGE_ID_RE.match(item_id):
+        return jsonify({'error': 'Invalid item'}), 400
+    try:
+        server, headers, uid = _server_and_user(data.get('server_id'))
+    except requests.RequestException:
+        return jsonify({'error': 'Server not reachable'})
+    if not server or not uid:
+        return jsonify({'error': 'Server not available'})
+    base = f"{server['url']}/Users/{uid}/Items"
+    try:
+        r = requests.get(f"{base}/{item_id}", headers=headers, timeout=20, params={
+            'Fields': 'Overview,Genres,Studios,People,Taglines,OfficialRating,CommunityRating,CriticRating,'
+                      'RunTimeTicks,PremiereDate,EndDate,ProductionYear,MediaStreams,MediaSources,Status,'
+                      'ChildCount,RecursiveItemCount,ProviderIds,ParentBackdropItemId,BackdropImageTags'})
+        if not r.ok:
+            return jsonify({'error': f'Server returned {r.status_code}'})
+        item = r.json()
+    except (requests.RequestException, ValueError) as e:
+        return jsonify({'error': f'Could not load details: {e}'})
+
+    def stream_info(streams):
+        video = next((s for s in streams if s.get('Type') == 'Video'), None)
+        v = None
+        if video:
+            w, h = video.get('Width') or 0, video.get('Height') or 0
+            res = '4K' if w >= 3200 or h >= 2000 else '1080p' if w >= 1800 or h >= 1000 else '720p' if w >= 1200 or h >= 700 else (f'{h}p' if h else '')
+            rng = video.get('VideoRangeType') or video.get('VideoRange') or ''
+            v = {'codec': (video.get('Codec') or '').upper(), 'resolution': res,
+                 'range': '' if rng in ('SDR', 'Unknown') else rng,
+                 'bitrate': video.get('BitRate')}
+        audio = [{'lang': s.get('Language') or '', 'title': s.get('DisplayTitle') or s.get('Codec') or ''}
+                 for s in streams if s.get('Type') == 'Audio'][:8]
+        subs = sorted({(s.get('Language') or s.get('DisplayTitle') or '?') for s in streams if s.get('Type') == 'Subtitle'})
+        return v, audio, subs
+
+    src = (item.get('MediaSources') or [{}])[0]
+    video, audio, subs = stream_info(src.get('MediaStreams') or item.get('MediaStreams') or [])
+    if item.get('BackdropImageTags'):
+        backdrop_id = item_id
+    else:
+        backdrop_id = item.get('ParentBackdropItemId') or item.get('SeriesId') or ''
+    out = {
+        'id': item_id, 'name': item.get('Name'), 'type': item.get('Type'),
+        'is_folder': bool(item.get('IsFolder')),
+        'overview': item.get('Overview') or '',
+        'tagline': (item.get('Taglines') or [''])[0],
+        'year': item.get('ProductionYear'),
+        'premiere': (item.get('PremiereDate') or '')[:10],
+        'end_year': (item.get('EndDate') or '')[:4],
+        'status': item.get('Status'),
+        'official_rating': item.get('OfficialRating'),
+        'community_rating': item.get('CommunityRating'),
+        'critic_rating': item.get('CriticRating'),
+        'runtime_min': round(item['RunTimeTicks'] / 600000000) if item.get('RunTimeTicks') else None,
+        'genres': (item.get('Genres') or [])[:6],
+        'studios': [s.get('Name') for s in (item.get('Studios') or [])[:3]],
+        'directors': [p.get('Name') for p in (item.get('People') or []) if p.get('Type') == 'Director'][:3],
+        'cast': [{'id': p.get('Id'), 'name': p.get('Name'), 'role': p.get('Role') or '',
+                  'has_image': bool(p.get('PrimaryImageTag'))}
+                 for p in (item.get('People') or []) if p.get('Type') in ('Actor', 'GuestStar')][:12],
+        'series_name': item.get('SeriesName'), 'series_id': item.get('SeriesId'),
+        'season': item.get('ParentIndexNumber'), 'episode': item.get('IndexNumber'),
+        'child_count': item.get('ChildCount'), 'episode_count': item.get('RecursiveItemCount'),
+        'backdrop_id': backdrop_id,
+        'has_primary': bool((item.get('ImageTags') or {}).get('Primary')),
+        'video': video, 'audio': audio, 'subtitles': subs[:20],
+        'container': (src.get('Container') or '').upper(),
+        'size': src.get('Size'), 'size_human': format_bytes(src['Size']) if src.get('Size') else '',
+        'imdb': (item.get('ProviderIds') or {}).get('Imdb'),
+    }
+    if item.get('Type') == 'Series':
+        try:
+            seasons = requests.get(base, headers=headers, timeout=20, params={
+                'ParentId': item_id, 'IncludeItemTypes': 'Season', 'SortBy': 'SortName',
+                'Fields': 'ChildCount,RecursiveItemCount'}).json().get('Items', [])
+            out['seasons'] = [{'id': s['Id'], 'name': s.get('Name'), 'index': s.get('IndexNumber'),
+                               'episodes': s.get('ChildCount') or s.get('RecursiveItemCount'),
+                               'has_primary': bool((s.get('ImageTags') or {}).get('Primary'))} for s in seasons]
+        except (requests.RequestException, ValueError):
+            out['seasons'] = []
+    return jsonify(out)
+
+
+@app.route('/api/genres', methods=['POST'])
+@login_required
+def api_genres():
+    """Jellyfin's own genre list for a library/folder (for the browse filter)."""
+    data = request.json or {}
+    parent_id = str(data.get('parent_id', ''))
+    if not _IMAGE_ID_RE.match(parent_id):
+        return jsonify({'genres': []})
+    try:
+        server, headers, uid = _server_and_user(data.get('server_id'))
+        if not server or not uid:
+            return jsonify({'genres': []})
+        r = requests.get(f"{server['url']}/Genres", headers=headers, timeout=20,
+                         params={'ParentId': parent_id, 'UserId': uid, 'SortBy': 'SortName'})
+        return jsonify({'genres': [g.get('Name') for g in r.json().get('Items', []) if g.get('Name')]})
+    except (requests.RequestException, ValueError):
+        return jsonify({'genres': []})
 
 
 @app.route('/api/stats/detailed')
@@ -8869,14 +9018,27 @@ def browse_remote():
             items_per_page = data.get('items_per_page', cfg.get('items_per_page', 50))
             skip = (page - 1) * items_per_page
             
+            # Browse filters: genre is filtered by Jellyfin itself; "what I have" and quality need
+            # our own data, so for those we read the whole folder and page it ourselves.
+            filters = data.get('filters') or {}
+            f_genre = str(filters.get('genre') or '')[:100]
+            f_have = filters.get('have') if filters.get('have') in ('hide', 'only') else ''
+            f_quality = filters.get('quality') if filters.get('quality') in ('4K', '1080p', 'HDR', 'DV') else ''
+            whole_folder = bool(f_have or f_quality)
+            # "Newest added": shows by when their latest episode arrived, movies by when they were added
+            newest = data.get('sort') == 'added'
+
             params = {
                 'ParentId': data['parent_id'],
-                'SortBy': 'SortName',
-                'Fields': 'ImageTags,ProviderIds,SeriesProviderIds,OriginalTitle,CommunityRating,CriticRating,OfficialRating,MediaStreams,Width,Height,ChildCount,RecursiveItemCount',
-                'StartIndex': skip,
-                'Limit': items_per_page
+                'SortBy': 'DateLastContentAdded,DateCreated,SortName' if newest else 'SortName',
+                'SortOrder': 'Descending' if newest else 'Ascending',
+                'Fields': 'ImageTags,ProviderIds,SeriesProviderIds,OriginalTitle,CommunityRating,CriticRating,OfficialRating,MediaStreams,Width,Height,ChildCount,RecursiveItemCount,DateCreated,DateLastMediaAdded',
+                'StartIndex': 0 if whole_folder else skip,
+                'Limit': 500 if whole_folder else items_per_page
             }
-            
+            if f_genre:
+                params['Genres'] = f_genre
+
             items_response = requests.get(
                 f"{server['url']}/Users/{user_id}/Items",
                 headers=headers,
@@ -8884,16 +9046,26 @@ def browse_remote():
                 timeout=30
             )
             log(f"Items response: {items_response.status_code}")
-            
+
             if not items_response.ok:
                 log(f"Items Error: {items_response.status_code} - {items_response.text[:200]}")
                 return jsonify({"items": [], "total": 0, "error": f"Failed to get items: {items_response.status_code}"})
-            
+
             try:
                 response = items_response.json()
             except Exception as e:
                 log(f"Items JSON Error: {e} - Response: {items_response.text[:200]}")
                 return jsonify({"items": [], "total": 0, "error": "Invalid response from server"})
+            if whole_folder:
+                all_items = response.get('Items', [])
+                while len(all_items) < response.get('TotalRecordCount', 0) and len(all_items) < 20000:
+                    params['StartIndex'] = len(all_items)
+                    more = requests.get(f"{server['url']}/Users/{user_id}/Items", headers=headers,
+                                        params=params, timeout=60).json().get('Items', [])
+                    if not more:
+                        break
+                    all_items.extend(more)
+                response = {'Items': all_items, 'TotalRecordCount': len(all_items)}
             
             # Get episode cache for episode-level checking
             episode_ids, series_ep_counts = get_episode_cache()
@@ -9051,19 +9223,41 @@ def browse_remote():
                     "VideoCodec": video_codec,
                     "ProviderIds": item.get('ProviderIds', {}),
                     "SeriesProviderIds": item.get('SeriesProviderIds', {}),
-                    "Status": item.get('Status')          # Series: Continuing / Ended
+                    "Status": item.get('Status'),         # Series: Continuing / Ended
+                    # newest of "added" / "latest episode added" (Jellyfin uses 0001-01-01 for 'never')
+                    "DateAdded": max([d for d in (item.get('DateLastMediaAdded'), item.get('DateCreated'))
+                                      if d and not d.startswith('0001')] or [None]),
                 })
-            
+
             total = response.get('TotalRecordCount', 0)
+            if whole_folder:
+                def keep(ci):
+                    owned = ci['ExistsLocally'] in ('full', True) or (ci['ExistsLocally'] == 'partial' and f_have == 'only')
+                    if f_have == 'hide' and ci['ExistsLocally'] in ('full', True):
+                        return False
+                    if f_have == 'only' and not owned:
+                        return False
+                    if f_quality and not ci['IsFolder']:
+                        if f_quality in ('4K', '1080p') and ci['Resolution'] != f_quality:
+                            return False
+                        if f_quality == 'HDR' and not (ci['IsHDR'] or ci['IsDolbyVision']):
+                            return False
+                        if f_quality == 'DV' and not ci['IsDolbyVision']:
+                            return False
+                    return True
+                clean_items = [ci for ci in clean_items if keep(ci)]
+                total = len(clean_items)
+                clean_items = clean_items[skip:skip + items_per_page]
             total_pages = (total + items_per_page - 1) // items_per_page
-            
+
             return jsonify({
                 "items": clean_items,
                 "base_url": server['url'],
                 "total": total,
                 "page": page,
                 "items_per_page": items_per_page,
-                "total_pages": total_pages
+                "total_pages": total_pages,
+                "filtered": whole_folder or bool(f_genre)
             })
             
     except Exception as e:
@@ -9439,12 +9633,8 @@ def refresh_arr_cache():
                 for movie in response.json():
                     tmdb_id = movie.get('tmdbId')
                     imdb_id = movie.get('imdbId', '')
-                    path = movie.get('path', '')
-                    folder_name = movie.get('folderName', '')
-                    
-                    if not folder_name and path:
-                        folder_name = os.path.basename(path.rstrip('/'))
-                    
+                    folder_name = _arr_folder_only(movie.get('folderName') or movie.get('path'))
+
                     if folder_name:
                         if tmdb_id:
                             _arr_cache['radarr_movies'][f"tmdb_{tmdb_id}"] = folder_name
@@ -9543,6 +9733,14 @@ def build_folder_name_with_ids(name, provider_ids, year='', media_type='series')
     
     # Fallback to base name if no IDs found
     return base_name
+
+
+def _arr_folder_only(value):
+    """Radarr/Sonarr can report a full path ('/data/media/movies/Name (2001)') where we only want
+    the folder name. Joining a full path would drop the storage folder and save outside /storage."""
+    value = str(value or '').replace('\\', '/').rstrip('/')
+    name = value.rsplit('/', 1)[-1].strip()
+    return '' if name in ('', '.', '..') else name
 
 
 def get_sonarr_series_folder(provider_ids, fallback_name):
@@ -9648,12 +9846,8 @@ def get_radarr_movie_folder(provider_ids, fallback_name, year=''):
                     movie = results[0]
                     
                     # If movie is in Radarr, use its folder
-                    folder_name = movie.get('folderName', '')
-                    path = movie.get('path', '')
-                    
-                    if not folder_name and path:
-                        folder_name = os.path.basename(path.rstrip('/'))
-                    
+                    folder_name = _arr_folder_only(movie.get('folderName') or movie.get('path'))
+
                     if folder_name:
                         if tmdb_id:
                             _arr_cache['radarr_movies'][f"tmdb_{tmdb_id}"] = folder_name
@@ -9859,7 +10053,7 @@ def queue_item(server, item, base_path, tid, limit, series_dir=None, replace_loc
                 log(f"âš ï¸ Using folder name without IDs for '{series}' (series IDs not available)")
             
             # Try to get folder name from Sonarr if configured
-            arr_folder = get_sonarr_series_folder(series_provider_ids, series)
+            arr_folder = _arr_folder_only(get_sonarr_series_folder(series_provider_ids, series))
             if arr_folder:
                 series_folder = arr_folder
             else:
@@ -9889,7 +10083,7 @@ def queue_item(server, item, base_path, tid, limit, series_dir=None, replace_loc
             year = item.get('ProductionYear', '')
             
             # Try to get folder name from Radarr if configured
-            arr_folder = get_radarr_movie_folder(provider_ids, safe_name, year)
+            arr_folder = _arr_folder_only(get_radarr_movie_folder(provider_ids, safe_name, year))
             if arr_folder:
                 folder_name = arr_folder
             else:
@@ -9923,17 +10117,24 @@ def queue_item(server, item, base_path, tid, limit, series_dir=None, replace_loc
             return
         
         with download_lock:
-            if any(p['name'] == filename for p in pending_display):
+            # Already queued or downloading to the same place? Compare the full destination path -
+            # two shows can have episode files with the same name. (Restored items carry a 🔄 prefix.)
+            if any(p['id'] != tid and (p['path'] == filepath if p.get('path') else p['name'].replace('🔄 ', '', 1) == filename)
+                   for p in pending_display):
+                pending_display = [x for x in pending_display if x['id'] != tid]
                 return
-            if any(d['filename'] == filename for d in active_downloads.values()):
+            if any((d['filepath'] == filepath if d.get('filepath') else d['filename'] == filename)
+                   for d in active_downloads.values()):
+                pending_display = [x for x in pending_display if x['id'] != tid]
                 return
             
             for p in pending_display:
                 if p['id'] == tid:
                     p['name'] = filename
+                    p['path'] = filepath
                     break
             else:
-                pending_display.append({"name": filename, "id": tid})
+                pending_display.append({"name": filename, "id": tid, "path": filepath})
         
         # For episodes, use the series_provider_ids we fetched/processed
         # For movies, use the item's provider_ids
@@ -10072,47 +10273,144 @@ def browse_local():
         })
 
 
+class SyncCancelled(Exception):
+    pass
+
+
+# Progress of the running sync / re-check, shown as a bar on the Sync page
+sync_state = {'running': False, 'mode': '', 'phase': 'Idle', 'percent': 0, 'current': 0, 'total': 0,
+              'cancel': False, 'results': [], 'queued_ids': [], 'finished': None, 'message': ''}
+sync_state_lock = threading.Lock()
+
+
+def sync_status_public():
+    with sync_state_lock:
+        out = {k: v for k, v in sync_state.items() if k not in ('cancel', 'queued_ids')}
+        out['queued'] = len(sync_state['queued_ids'])
+        return out
+
+
+def _sync_set(**kw):
+    with sync_state_lock:
+        sync_state.update(kw)
+        if sync_state.get('cancel') and sync_state.get('running'):
+            raise SyncCancelled()
+
+
 @app.route('/api/sync', methods=['POST'])
 @login_required
 def trigger_sync():
+    """mode 'download' (Sync Media) queues what you don't have; mode 'check' (Re-check) rescans your
+    library and compares it with the mapped remote libraries without downloading anything."""
     cfg = load_config()
     if not cfg.get('mappings'):
         return jsonify({"status": "error", "error": "No sync mappings configured. Add one first."})
-    include_existing = bool((request.json or {}).get('include_existing')) if request.is_json else False
-    threading.Thread(target=sync_job, kwargs={'manual': True, 'include_existing': include_existing}, daemon=True).start()
-    return jsonify({"status": "started", "mappings": len(cfg.get('mappings', [])), "include_existing": include_existing})
+    mode = (request.json or {}).get('mode', 'download') if request.is_json else 'download'
+    if mode not in ('download', 'check'):
+        mode = 'download'
+    with sync_state_lock:
+        if sync_state['running']:
+            return jsonify({"status": "error", "error": "A sync is already running - cancel it first."})
+        sync_state.update(running=True, mode=mode, phase='Starting...', percent=0, current=0, total=0,
+                          cancel=False, results=[], queued_ids=[], finished=None, message='')
+    threading.Thread(target=sync_job, kwargs={'manual': True, 'mode': mode, 'tracked': True}, daemon=True).start()
+    return jsonify({"status": "started", "mode": mode, "mappings": len(cfg.get('mappings', []))})
 
 
-def sync_job(manual=False, include_existing=False):
+@app.route('/api/sync/cancel', methods=['POST'])
+@login_required
+def cancel_sync():
+    """Stop the running sync and take back everything it queued that hasn't started yet."""
+    global pending_display
+    with sync_state_lock:
+        was_running = sync_state['running']
+        sync_state['cancel'] = True
+        ids = set(sync_state['queued_ids'])
+    with download_lock:
+        before = len(pending_display)
+        for tid in ids:
+            if tid not in active_downloads:
+                cancelled_tasks.add(tid)
+        pending_display = [x for x in pending_display if x['id'] not in ids or x['id'] in active_downloads]
+        removed = before - len(pending_display)
+        not_started = [t for t in ids if t not in active_downloads]
+    for tid in not_started:
+        clear_partial_state(tid)
+    with sync_state_lock:
+        if not sync_state['running']:
+            sync_state['queued_ids'] = []
+    log(f"Sync cancelled - removed {removed} queued item(s)")
+    return jsonify({"status": "cancelled", "was_running": was_running, "removed": removed})
+
+
+def sync_job(manual=False, mode='download', tracked=False):
     """Run sync for all configured mappings.
 
-    manual=True ignores the auto-sync toggle; include_existing=True also downloads items you
-    already have locally ("Sync Duplicate Media").
+    manual=True ignores the auto-sync toggle. mode='check' only compares (rescans your local
+    library first) and reports what you have / are missing, without queueing downloads.
+    tracked=True reports progress to the Sync page and can be cancelled.
     """
     cfg = load_config()
 
     if not manual and not cfg.get('auto_sync_enabled', True):
         log("Sync skipped: Auto-sync disabled")
         return
-    
-    log("â”€â”€â”€ Sync Started â”€â”€â”€")
+    if not tracked:
+        with sync_state_lock:
+            if sync_state['running']:
+                log("Sync skipped: another sync is running")
+                return
+            sync_state.update(running=True, mode=mode, phase='Starting...', percent=0, current=0, total=0,
+                              cancel=False, results=[], queued_ids=[], finished=None, message='')
+    try:
+        _sync_run(cfg, mode)
+        _sync_set(running=False, phase='Done', percent=100, finished=time.time())
+    except SyncCancelled:
+        with sync_state_lock:
+            sync_state.update(running=False, phase='Cancelled', finished=time.time())
+        log("â”€â”€â”€ Sync Cancelled â”€â”€â”€")
+    except Exception as e:
+        with sync_state_lock:
+            sync_state.update(running=False, phase='Error', message=str(e), finished=time.time())
+        log(f"Sync Error: {e}")
+
+
+def _sync_run(cfg, mode):
+    include_existing = False
+    log(f"â”€â”€â”€ Sync Started ({'re-check' if mode == 'check' else 'download'}) â”€â”€â”€")
+    if mode == 'check':
+        # Rescan your own library first so anything that finished downloading counts as "have"
+        _sync_set(phase='Scanning your library...')
+        t = threading.Thread(target=cache_worker, daemon=True)
+        t.start()
+        time.sleep(1)
+        # also waits for a scan that was already running (e.g. after a cancelled re-check)
+        while t.is_alive() or scan_progress.get('running'):
+            sp = dict(scan_progress)
+            _sync_set(phase=f"Scanning your library... {sp.get('status', '')}", percent=int(sp.get('percent', 0) * 0.5))
+            time.sleep(1)
     load_cache_from_disk()
-    
+
     download_order = cfg.get('download_order', 'library')
     skip_list = cfg.get('sync_skip_list', [])
     skip_ids = {item['id'] for item in skip_list}
-    
+
     if skip_ids:
         log(f"Sync: {len(skip_ids)} items in skip list")
-    
-    for mapping in cfg['mappings']:
+
+    mappings = cfg['mappings']
+    base_pct = 50 if mode == 'check' else 0
+    for m_index, mapping in enumerate(mappings):
         server = next(
             (s for s in get_all_servers(cfg) if s['id'] == mapping['server_id']),
             None
         )
         if not server:
             continue
-        
+        lib_label = mapping.get('lib_name') or 'library'
+        _sync_set(phase=f"Comparing {lib_label} on {server.get('name', 'server')}...",
+                  percent=base_pct + int((100 - base_pct) * m_index / max(1, len(mappings))))
+
         try:
             headers = get_auth_header(server['key'])
             
@@ -10140,9 +10438,12 @@ def sync_job(manual=False, include_existing=False):
             # Filter out items we already have or are in skip list
             items_to_queue = []
             skipped_count = 0
+            have_count = 0
             fill_missing = cfg.get('sync_missing_episodes', True)
             series_dirs = {}
-            for item in items:
+            for n, item in enumerate(items):
+                if n % 200 == 0:
+                    _sync_set()   # lets Cancel stop it here
                 item_id = item.get('Id', '')
                 series_id = item.get('SeriesId', '')
                 
@@ -10154,11 +10455,15 @@ def sync_job(manual=False, include_existing=False):
                 if local_id_cache and not include_existing:
                     # Skip anything already local: the item itself (ids or title/year)
                     if local_match_status(item):
+                        have_count += 1
                         continue
                     if item.get('Type') == 'Episode' and series_exists_locally(
                             item.get('SeriesProviderIds'), [item.get('SeriesName')]):
                         # A show you already have: fill in only its missing episodes, in its existing folder
                         if not fill_missing or (item.get('ParentIndexNumber') or 0) == 0:
+                            continue
+                        if mode == 'check':
+                            items_to_queue.append(item)
                             continue
                         sid = item.get('SeriesId')
                         if sid not in series_dirs:
@@ -10171,21 +10476,43 @@ def sync_job(manual=False, include_existing=False):
             if skipped_count > 0:
                 log(f"Sync: Skipped {skipped_count} items from skip list")
             
+            result = {'server': server.get('name', ''), 'library': lib_label, 'total': len(items),
+                      'have': have_count, 'missing': len(items_to_queue), 'skipped': skipped_count, 'queued': 0}
+            with sync_state_lock:
+                sync_state['results'].append(result)
+            if mode == 'check':
+                log(f"Re-check: {lib_label} - you have {have_count} of {len(items)}, {len(items_to_queue)} missing")
+                continue
+
             # Sort based on download order
             items_to_queue = sort_download_queue(items_to_queue, download_order)
-            
+
             queued = 0
-            for item in items_to_queue:
+            span = (100 - base_pct) / max(1, len(mappings))
+            for i, item in enumerate(items_to_queue):
+                _sync_set(phase=f"Queueing {lib_label}: {i + 1} of {len(items_to_queue)}", current=i + 1,
+                          total=len(items_to_queue),
+                          percent=int(base_pct + span * m_index + span * (i + 1) / len(items_to_queue)))
                 tid = generate_id()
                 queue_item(server, item, mapping['local_path'], tid, cfg.get('speed_limit_kbs', 0),
                            series_dir=item.get('_series_dir'))
-                queued += 1
-            
+                with download_lock:
+                    added = any(p['id'] == tid for p in pending_display)
+                if added:
+                    queued += 1
+                    with sync_state_lock:
+                        sync_state['queued_ids'].append(tid)
+                        result['queued'] = queued
+
             log(f"Sync: Queued {queued} items from {server['name']}")
-            
+
+        except SyncCancelled:
+            raise
         except Exception as e:
             log(f"Sync Error ({server['name']}): {e}")
-    
+            with sync_state_lock:
+                sync_state['results'].append({'server': server.get('name', ''), 'library': lib_label, 'error': str(e)})
+
     log("â”€â”€â”€ Sync Finished â”€â”€â”€")
 
 
