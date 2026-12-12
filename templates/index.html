@@ -437,6 +437,18 @@
         .nav-item-badge { margin-left: auto; background: var(--jf-bg-input); padding: 0.125rem 0.5rem; border-radius: 10px; font-size: 0.65rem; }
         .analytics-badge { margin-left: auto; background: var(--jf-gradient); color: white; font-size: 0.55rem; font-weight: 700; padding: 0.15rem 0.35rem; border-radius: 3px; }
         html.jl-free .analytics-badge::before { content: "🔒 "; }
+        .disk-ring { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem 0.2rem; }
+        .disk-ring[hidden] { display: none; }
+        .disk-ring svg { width: 58px; height: 58px; flex-shrink: 0; transform: rotate(-90deg); }
+        .disk-ring circle { fill: none; stroke-width: 7; }
+        .disk-ring .dr-track { stroke: var(--jf-border, rgba(255,255,255,0.12)); }
+        .disk-ring .dr-fill { stroke: #22c55e; stroke-linecap: round; transition: stroke-dasharray 0.6s ease; }
+        .disk-ring .dr-fill.warn { stroke: #f59e0b; }
+        .disk-ring .dr-fill.full { stroke: #ef4444; }
+        .disk-ring text { transform: rotate(90deg); transform-origin: 32px 32px; fill: var(--jf-text); font-size: 13px; font-weight: 700; }
+        .disk-ring .dr-text { min-width: 0; }
+        .dr-free { font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
+        .dr-label { font-size: 0.72rem; color: var(--jf-text-muted); }
         html.jl-free .nav-item.pro::after { content: "🔒 PRO"; }
         html.jl-free .analytics-link, html.jl-free .nav-item.pro { opacity: 0.75; }
         .nav-item.pro::after { content: "PRO"; margin-left: auto; background: var(--jf-gradient); color: white; font-size: 0.55rem; font-weight: 700; padding: 0.15rem 0.35rem; border-radius: 3px; }
@@ -540,20 +552,8 @@
         .empty-state h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 0.5rem; }
         .empty-state p { font-size: 0.875rem; color: var(--jf-text-muted); }
 
-        @media (max-width: 1200px) {
-            .layout-grid { flex-direction: column; }
-            .sidebar-left, .sidebar-right { width: 100%; min-width: 100%; border: none; border-bottom: 1px solid var(--jf-border); }
-            .layout-dashboard { grid-template-columns: 1fr; }
-            .nav-sidebar, .sidebar-dashboard { display: none; }
+        @media (max-width: 1300px) {
             .stats-row { grid-template-columns: repeat(2, 1fr); }
-        }
-
-        @media (max-width: 768px) {
-            .header-inner { padding: 0.75rem 1rem; }
-            .nav-tabs { display: none; }
-            .content-main, .content-dashboard { padding: 1rem; }
-            .media-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 1rem; }
-            .footer-banner { flex-wrap: wrap; gap: 0.75rem; padding: 0.75rem 1rem; }
         }
 
         /* ---- v4.0.1: browse, downloads, sync ---- */
@@ -579,6 +579,12 @@
         .crumb:hover { text-decoration: underline; }
         .crumb.current { font-weight: 600; color: var(--jf-text); }
         .crumb-sep { color: var(--jf-text-muted); }
+        .filter-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+        .flt-label { font-size: 0.8rem; color: var(--jf-text-muted); }
+        .flt-select { width: auto !important; min-width: 0; max-width: 100%; padding: 0.35rem 0.6rem !important; font-size: 0.82rem; }
+        .flt-note { font-size: 0.75rem; color: var(--jf-text-muted); }
+        .media-card.flt-hidden { display: none; }
+        @media (max-width: 640px) { .filter-bar .flt-select { flex: 1 1 45%; } .flt-label { display: none; } }
         .browse-bar-right { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8rem; }
 
         .download-name-row { display: flex; align-items: center; gap: 0.5rem; }
@@ -596,6 +602,12 @@
         .folder-row:hover { background: var(--jf-bg-card); }
         .path-chip { margin: 0.25rem 0.25rem 0 0; font-size: 0.75rem; }
 
+        .sync-progress { background: var(--jf-bg-card); border: 1px solid var(--jf-border); border-radius: var(--radius); padding: 0.85rem 1rem; margin-bottom: 1rem; }
+        .sp-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; font-weight: 600; }
+        .sp-bar { height: 10px; border-radius: 999px; background: var(--jf-bg-input); overflow: hidden; margin: 0.65rem 0 0.35rem; }
+        .sp-bar .progress-fill { height: 100%; background: var(--jf-gradient); transition: width 0.4s; }
+        .sp-meta { font-size: 0.8rem; color: var(--jf-text-muted); }
+        .sp-results { margin: 0.6rem 0 0 1.1rem; font-size: 0.85rem; line-height: 1.6; }
         .sync-header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
         .sync-card { background: var(--jf-bg-card); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; }
         .sync-card h4 { margin-bottom: 0.75rem; }
@@ -668,9 +680,6 @@
         .layout-dashboard { align-items: start; }
         .nav-sidebar, .sidebar-dashboard { position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto; }
         .sidebar-dashboard { display: flex; flex-direction: column; }
-        @media (max-width: 900px) {
-            .sidebar-left, .sidebar-right, .nav-sidebar, .sidebar-dashboard { position: static; height: auto; max-height: none; }
-        }
 
         /* #17 fixed posters per row */
         [data-fixed-cols] .media-grid { grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr)); }
@@ -723,6 +732,71 @@
             background: #3b82f6; color: #fff; font-size: 0.8rem; font-weight: 700; margin-left: 0.25rem; }
         .poster-badges > .exists-badge, .poster-badges > .upgrade-badge { flex-shrink: 0; }
         .poster-badges { gap: 0.25rem; }
+
+        /* Poster details window (click a poster, like Jellyfin) */
+        #download-modal, #upgrade-modal, #license-modal { z-index: 220; }
+        #details-modal .modal { max-width: 980px; width: 94%; max-height: 90vh; position: relative; }
+        #details-modal .modal-body { padding: 0; }
+        .dt-close { position: absolute; top: 0.75rem; right: 0.75rem; z-index: 5; }
+        .dt-hero { position: relative; background: #111 center/cover no-repeat; min-height: 300px; display: flex; align-items: flex-end; color: #fff; margin-bottom: 1rem; }
+        .dt-hero::before { content: ""; position: absolute; inset: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.92) 5%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.2) 100%); }
+        .dt-hero .dt-series, .dt-hero .dt-meta { color: #ddd; }
+        .dt-hero .dt-rated { border-color: #bbb; }
+        .dt-hero .dt-pill:not(.have):not(.miss):not(.better) { background: rgba(255,255,255,0.15); }
+        .dt-hero-inner { position: relative; display: flex; gap: 1.5rem; padding: 1.5rem; padding-top: 4rem; width: 100%; align-items: flex-end; }
+        .dt-poster { width: 180px; flex-shrink: 0; aspect-ratio: 2/3; border-radius: var(--radius); overflow: hidden; background: var(--jf-bg-input);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6); position: relative; display: flex; align-items: center; justify-content: center; font-size: 3rem; }
+        .dt-poster.wide { aspect-ratio: 16/9; width: 260px; }
+        .dt-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .dt-head { min-width: 0; flex: 1; }
+        .dt-series { font-size: 0.9rem; color: var(--jf-text-muted); margin-bottom: 0.15rem; }
+        .dt-title { font-size: 1.9rem; font-weight: 700; line-height: 1.15; margin-bottom: 0.4rem; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+        .dt-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; align-items: center; font-size: 0.88rem; color: var(--jf-text); }
+        .dt-rated { border: 1px solid var(--jf-text-muted); border-radius: 3px; padding: 0 0.35rem; font-size: 0.75rem; }
+        .dt-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.6rem; align-items: center; }
+        .dt-badges .exists-badge, .dt-badges .upgrade-badge { margin: 0; }
+        .dt-pill { font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--jf-bg-input); }
+        .dt-pill.have { background: rgba(34,197,94,0.18); color: #4ade80; }
+        .dt-pill.miss { background: rgba(245,158,11,0.18); color: #fbbf24; }
+        .dt-pill.better { background: rgba(59,130,246,0.2); color: #93c5fd; }
+        .dt-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1.5rem 1.25rem; }
+        .dt-actions .btn { min-height: 40px; }
+        .dt-body { padding: 0 1.5rem 1.5rem; }
+        .dt-tagline { font-style: italic; color: var(--jf-text-muted); margin-bottom: 0.5rem; }
+        .dt-overview { line-height: 1.6; font-size: 0.95rem; margin-bottom: 1rem; white-space: pre-line; }
+        .dt-genres { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
+        .dt-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; font-size: 0.85rem; margin-bottom: 1.25rem; }
+        .dt-facts dt { color: var(--jf-text-muted); }
+        .dt-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+        .dt-section-title { font-size: 1rem; font-weight: 600; margin: 0.5rem 0 0.75rem; }
+        .dt-row { display: flex; gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; margin-bottom: 1rem; scrollbar-width: thin; }
+        .dt-season, .dt-person { flex: 0 0 auto; width: 110px; text-align: center; font-size: 0.78rem; cursor: default; background: none; border: none; color: inherit; padding: 0; }
+        .dt-season { cursor: pointer; }
+        .dt-season .dt-thumb, .dt-person .dt-thumb { width: 110px; aspect-ratio: 2/3; border-radius: var(--radius); background: var(--jf-bg-input) center/cover no-repeat;
+            margin-bottom: 0.35rem; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; transition: transform 0.15s; }
+        .dt-person .dt-thumb { width: 90px; height: 90px; aspect-ratio: auto; border-radius: 50%; margin: 0 auto 0.35rem; }
+        .dt-person { width: 96px; }
+        .dt-season:hover .dt-thumb { transform: scale(1.04); outline: 2px solid var(--jf-primary); }
+        .dt-sub { color: var(--jf-text-muted); font-size: 0.72rem; }
+        .dt-sub.dt-have { color: #4ade80; }
+        .dt-sub.dt-part { color: #fbbf24; }
+        .dt-loading { padding: 4rem 1rem; text-align: center; color: var(--jf-text-muted); }
+        @media (max-width: 1100px) {
+            #details-modal .modal { width: 100% !important; }
+            .dt-close { top: calc(0.6rem + env(safe-area-inset-top)); }
+        }
+        @media (max-width: 640px) {
+            .dt-hero { min-height: 220px; }
+            .dt-hero-inner { gap: 0.9rem; padding: 1rem; padding-top: 3.5rem; }
+            .dt-poster { width: 105px; font-size: 2rem; }
+            .dt-poster.wide { width: 150px; }
+            .dt-title { font-size: 1.3rem; }
+            .dt-meta { font-size: 0.8rem; }
+            .dt-body { padding: 0 1rem 1.5rem; }
+            .dt-actions { margin-top: 0; padding: 0 1rem 1rem; }
+            .dt-actions .btn { flex: 1 1 auto; }
+        }
         .compare-banner { grid-column: 1 / -1; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--jf-bg-card);
             border-left: 4px solid var(--jf-primary); display: flex; flex-direction: column; gap: 0.5rem; }
         .cb-row { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; font-size: 0.85rem; }
@@ -784,6 +858,99 @@
         .vpn-warn { padding: 0.6rem 0.75rem; border-radius: var(--radius); background: rgba(245, 158, 11, 0.12); border: 1px solid var(--jf-warning);
             font-size: 0.82rem; margin-bottom: 0.75rem; }
         .vpn-warn code { background: var(--jf-bg-input); padding: 0.05rem 0.3rem; border-radius: 4px; }
+
+        /* ========================================
+           PHONES, FOLDABLES & TABLETS (≤1100px)
+           Bottom tab bar + slide-out library menu + full-screen windows
+           ======================================== */
+        /* Keys and server passwords: shown as dots, but not real password fields,
+           so browsers don't keep offering to save them as website logins */
+        .secret-field:not(.secret-shown) { -webkit-text-security: disc; text-security: disc; }
+        .mobile-only, .mobile-nav, .drawer-backdrop, .mob-text { display: none; }
+        @media (max-width: 1100px) {
+            .mobile-only { display: flex; }
+            #main-nav { display: none; }
+            .header-actions .btn { display: none; }
+            .header-inner { padding: 0.55rem 0.9rem; gap: 0.5rem; }
+            .logo { gap: 0.5rem; min-width: 0; }
+            .logo-icon { width: 34px; height: 34px; }
+            .header-actions { gap: 0.5rem; }
+
+            /* Library menu slides in from the left (both layouts) */
+            .sidebar-left, .nav-sidebar {
+                position: fixed !important; top: 0; left: 0; bottom: 0; z-index: 400;
+                width: min(320px, 86vw) !important; min-width: 0 !important;
+                height: 100dvh !important; max-height: none !important;
+                transform: translateX(-105%); transition: transform 0.25s ease;
+                overflow-y: auto; overscroll-behavior: contain;
+                padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+                border-right: 1px solid var(--jf-border);
+            }
+            .nav-sidebar { display: block; }
+            .nav-sidebar .sidebar-section { padding: 0 0.5rem; margin-bottom: 1.25rem; }
+            html.drawer-open .sidebar-left, html.drawer-open .nav-sidebar { transform: none; box-shadow: 8px 0 30px rgba(0,0,0,0.5); }
+            .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 399; background: rgba(0,0,0,0.55);
+                opacity: 0; visibility: hidden; transition: opacity 0.2s; }
+            html.drawer-open .drawer-backdrop { opacity: 1; visibility: visible; }
+            html.drawer-open body { overflow: hidden; }
+            .drawer-head { display: flex; align-items: center; justify-content: space-between; }
+            .drawer-links { gap: 0.5rem; flex-wrap: wrap; }
+            .drawer-links .btn { flex: 1; justify-content: center; }
+
+            /* Downloads live in their own tab instead of a side panel */
+            .sidebar-right, .sidebar-dashboard { display: none !important; }
+            .layout-grid { display: block; }
+            .layout-dashboard { grid-template-columns: minmax(0, 1fr); }
+            .content-main, .content-dashboard { padding: 1rem; min-width: 0; }
+
+            /* Bottom tab bar */
+            .mobile-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 150;
+                background: var(--jf-bg-card); border-top: 1px solid var(--jf-border);
+                padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -4px 16px rgba(0,0,0,0.25); }
+            .mobile-nav .nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+                padding: 0.5rem 0 0.45rem; border-radius: 0; background: none; font-size: 0.68rem; position: relative; min-height: 56px; }
+            .mobile-nav .nav-tab.active { background: none; color: var(--jf-primary); }
+            .mobile-nav .nav-tab.active::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 3px;
+                border-radius: 0 0 3px 3px; background: var(--jf-primary); }
+            .mnav-ico { font-size: 1.3rem; line-height: 1.1; }
+            .mnav-badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 17px; padding: 0 4px; border-radius: 9px;
+                background: var(--jf-primary); color: #fff; font-size: 0.6rem; font-weight: 700; line-height: 17px; text-align: center; }
+            .footer-spacer { height: calc(64px + env(safe-area-inset-bottom)); }
+            body:has(.footer-banner:not(.hidden)) .footer-spacer { height: calc(120px + env(safe-area-inset-bottom)); }
+            .footer-banner { bottom: calc(57px + env(safe-area-inset-bottom)); flex-wrap: wrap; gap: 0.5rem 0.75rem; padding: 0.5rem 0.75rem; }
+            .footer-banner span { font-size: 0.75rem; }
+            #toast-host { bottom: calc(76px + env(safe-area-inset-bottom)); left: 1rem; right: 1rem; max-width: none; }
+
+            /* Windows (settings, download, upgrade...) go full screen */
+            .modal-overlay { align-items: stretch; }
+            .modal { width: 100% !important; max-width: 100% !important; height: 100dvh; max-height: 100dvh !important; border-radius: 0; }
+            .modal-header { padding: 0.75rem 1rem; padding-top: calc(0.75rem + env(safe-area-inset-top)); }
+            .modal-body { padding: 1rem; flex: 1; max-height: none !important; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+            .desk-text { display: none; }
+            .mob-text { display: inline; }
+            .settings-tabs { top: -1rem; overflow-x: auto; scrollbar-width: none; }
+            .settings-tab { white-space: nowrap; }
+            .setting-row { flex-wrap: wrap; gap: 0.75rem; }
+            .setting-info { flex: 1 1 200px; min-width: 0; }
+            .setting-row > select, .setting-row > input, .setting-row .form-select { max-width: 100%; }
+            .layout-options { flex-wrap: wrap; }
+            .layout-option { flex: 1 1 140px; }
+
+            .quick-actions { flex-wrap: wrap; }
+            .action-btn { flex: 1 1 calc(50% - 0.75rem); }
+            .an-split { grid-template-columns: minmax(0, 1fr); }
+        }
+        @media (max-width: 520px) {
+            .logo-text { display: none; }
+            .content-main, .content-dashboard { padding: 0.75rem; }
+            .media-grid { gap: 0.75rem !important; }
+            .stats-row { gap: 0.6rem; }
+            .stat-card { padding: 0.85rem; }
+            .stat-value { font-size: 1.3rem; }
+            .fv-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); max-height: 40vh; }
+            .pager { gap: 0.4rem; }
+            .an-hours { grid-template-columns: repeat(6, 1fr); }
+        }
     </style>
 </head>
 <body>
@@ -791,6 +958,7 @@
     <header class="header">
         <div class="header-inner">
             <div class="logo">
+                <button class="icon-btn mobile-only" id="drawer-btn" type="button" aria-label="Servers and libraries" title="Servers and libraries">☰</button>
                 <a href="/" class="logo-home" id="logo-home" title="Back to Browse">
                     <img src="/static/logo.png" alt="JellyLooter" class="logo-icon">
                     <span class="logo-text">JellyLooter</span>
@@ -813,10 +981,24 @@
         </div>
     </header>
 
+    <!-- Phone / foldable navigation -->
+    <nav class="mobile-nav" id="mobile-nav" aria-label="Main">
+        <button class="nav-tab active" data-tab="browse"><span class="mnav-ico">🎬</span><span data-i18n="browse">Browse</span></button>
+        <button class="nav-tab" data-tab="downloads"><span class="mnav-ico">📥</span><span data-i18n="downloads">Downloads</span><span class="mnav-badge" id="mnav-dl-count" hidden>0</span></button>
+        <button class="nav-tab" data-tab="history"><span class="mnav-ico">📜</span><span data-i18n="history">History</span></button>
+        <button class="nav-tab" data-tab="sync"><span class="mnav-ico">🔄</span><span data-i18n="sync">Sync</span></button>
+        <button class="nav-tab" data-tab="settings"><span class="mnav-ico">⚙️</span><span data-i18n="settings">Settings</span></button>
+    </nav>
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+
     <!-- GRID LAYOUT -->
     <div class="layout-grid">
         <aside class="sidebar-left">
             <div class="slot" id="grid-slot-left">
+            <div class="sidebar-section drawer-head mobile-only">
+                <strong>Menu</strong>
+                <button class="icon-btn" type="button" onclick="toggleDrawer(false)" aria-label="Close menu">✕</button>
+            </div>
             <div class="sidebar-section">
                 <h3>Server</h3>
                 <select class="form-select" id="server-select"><option value="">Select Server...</option></select>
@@ -838,6 +1020,18 @@
             <div class="sidebar-section">
                 <h3>Analytics</h3>
                 <button class="library-item analytics-link" onclick="showAnalytics()"><span>📈</span><span>Download Analytics</span><span class="analytics-badge">PRO</span></button>
+                <div class="disk-ring" id="disk-ring" hidden title="Space on the drive JellyLooter downloads to">
+                    <svg viewBox="0 0 64 64" aria-hidden="true">
+                        <circle class="dr-track" cx="32" cy="32" r="26"></circle>
+                        <circle class="dr-fill" id="dr-fill" cx="32" cy="32" r="26" pathLength="100" stroke-dasharray="0 100"></circle>
+                        <text x="32" y="36" text-anchor="middle" id="dr-pct">0%</text>
+                    </svg>
+                    <div class="dr-text"><div class="dr-free" id="dr-free"></div><div class="dr-label" id="dr-of"></div><div class="dr-label">Storage</div></div>
+                </div>
+            </div>
+            <div class="sidebar-section drawer-links mobile-only">
+                <a href="/help" class="btn btn-sm" data-i18n="help">Help</a>
+                <a href="/changelog" class="btn btn-sm" data-i18n="changelog">Changelog</a>
             </div>
         </aside>
         <main class="content-main">
@@ -849,7 +1043,7 @@
                 <div class="empty-state" style="grid-column: 1 / -1;">
                     <div class="empty-state-icon">📡</div>
                     <h3>Select a Server</h3>
-                    <p>Choose a server to browse its library.</p>
+                    <p><span class="desk-text">Choose a server to browse its library.</span><span class="mob-text">Tap ☰ at the top left to choose a server.</span></p>
                 </div>
             </div>
             </div>
@@ -887,6 +1081,10 @@
             </div>
             <div class="nav-section">
                 <button class="nav-item" data-dash="settings"><span class="nav-item-icon">⚙️</span><span data-i18n="settings">Settings</span></button>
+            </div>
+            <div class="nav-section drawer-links mobile-only">
+                <a href="/help" class="btn btn-sm" data-i18n="help">Help</a>
+                <a href="/changelog" class="btn btn-sm" data-i18n="changelog">Changelog</a>
             </div>
         </nav>
         <main class="content-dashboard">
@@ -977,15 +1175,15 @@
                             </select>
                         </div>
                         <div id="auth-password-fields" style="display: flex; gap: 0.5rem; align-items: center;">
-                            <input type="text" id="new-server-user" class="form-select" placeholder="Username" style="flex:1;">
+                            <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="new-server-user" class="form-select" placeholder="Username" style="flex:1;">
                             <div style="flex:1; position: relative; display: flex;">
-                                <input type="password" id="new-server-pass" class="form-select" placeholder="Password" style="flex:1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="new-server-pass" class="form-select secret-field" placeholder="Password" style="flex:1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('new-server-pass', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                         </div>
                         <div id="auth-apikey-fields" style="display: none;">
                             <div style="position: relative; display: flex;">
-                                <input type="password" id="new-server-apikey" class="form-select" placeholder="Jellyfin API Key" style="flex:1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="new-server-apikey" class="form-select secret-field" placeholder="Jellyfin API Key" style="flex:1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('new-server-apikey', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                         </div>
@@ -1069,7 +1267,7 @@
                         <div class="setting-info"><h4>TMDB API Key</h4><p>For movie/TV metadata lookup</p></div>
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <div style="flex: 1; position: relative; display: flex;">
-                                <input type="password" id="setting-tmdb-key" class="form-select" placeholder="Your TMDB API key" style="flex: 1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="setting-tmdb-key" class="form-select secret-field" placeholder="Your TMDB API key" style="flex: 1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('setting-tmdb-key', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                             <button class="btn btn-sm" onclick="testTmdbApi(this)">🔌 Test</button>
@@ -1079,7 +1277,7 @@
                         <div class="setting-info"><h4>TVDB API Key</h4><p>v4 key from thetvdb.com → Dashboard → API Keys (looks like xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx). Old v2/v3 keys no longer work.</p></div>
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <div style="flex: 1; position: relative; display: flex;">
-                                <input type="password" id="setting-tvdb-key" class="form-select" placeholder="Your TVDB API key" style="flex: 1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="setting-tvdb-key" class="form-select secret-field" placeholder="Your TVDB API key" style="flex: 1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('setting-tvdb-key', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                         </div>
@@ -1088,7 +1286,7 @@
                         <div class="setting-info"><h4>TVDB Subscriber PIN <span class="muted" style="font-weight: 400;">(optional)</span></h4><p>Only needed for user-supported (subscriber) keys - leave blank for a normal project key</p></div>
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <div style="flex: 1; position: relative; display: flex;">
-                                <input type="password" id="setting-tvdb-pin" class="form-select" placeholder="Optional - only for subscriber keys" style="flex: 1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="setting-tvdb-pin" class="form-select secret-field" placeholder="Optional - only for subscriber keys" style="flex: 1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('setting-tvdb-pin', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                             <button class="btn btn-sm" onclick="testTvdbApi(this)">🔌 Test</button>
@@ -1109,7 +1307,7 @@
                         <div class="setting-info"><h4>OMDb API Key</h4><p>Optional extra source for IMDb ids (omdbapi.com)</p></div>
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <div style="flex: 1; position: relative; display: flex;">
-                                <input type="password" id="setting-omdb-key" class="form-select" placeholder="Your OMDb API key" style="flex: 1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="setting-omdb-key" class="form-select secret-field" placeholder="Your OMDb API key" style="flex: 1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('setting-omdb-key', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                             <button class="btn btn-sm" onclick="testOmdbApi(this)">🔌 Test</button>
@@ -1225,9 +1423,9 @@
 
                     <div id="vpn-pia-fields" style="display: none;">
                         <div class="setting-row" style="gap: 0.5rem;">
-                            <input type="text" id="vpn-pia-user" class="form-select" placeholder="PIA username (p1234567)" autocomplete="off" style="flex: 1;">
+                            <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="vpn-pia-user" class="form-select" placeholder="PIA username (p1234567)" autocomplete="off" style="flex: 1;">
                             <div style="flex: 1; position: relative; display: flex;">
-                                <input type="password" id="vpn-pia-pass" class="form-select" placeholder="PIA password" autocomplete="new-password" style="flex: 1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="vpn-pia-pass" class="form-select secret-field" placeholder="PIA password" style="flex: 1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('vpn-pia-pass', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                         </div>
@@ -1353,7 +1551,7 @@
                         <input type="text" id="setting-sonarr-url" class="form-select" placeholder="http://localhost:8989">
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <div style="flex: 1; position: relative; display: flex;">
-                                <input type="password" id="setting-sonarr-key" class="form-select" placeholder="Sonarr API Key" style="flex: 1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="setting-sonarr-key" class="form-select secret-field" placeholder="Sonarr API Key" style="flex: 1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('setting-sonarr-key', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                             <button class="btn btn-sm" onclick="testArrApi('sonarr', this)">🔌 Test</button>
@@ -1365,7 +1563,7 @@
                         <input type="text" id="setting-radarr-url" class="form-select" placeholder="http://localhost:7878">
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <div style="flex: 1; position: relative; display: flex;">
-                                <input type="password" id="setting-radarr-key" class="form-select" placeholder="Radarr API Key" style="flex: 1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="setting-radarr-key" class="form-select secret-field" placeholder="Radarr API Key" style="flex: 1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('setting-radarr-key', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                             <button class="btn btn-sm" onclick="testArrApi('radarr', this)">🔌 Test</button>
@@ -1377,7 +1575,7 @@
                         <input type="text" id="setting-lidarr-url" class="form-select" placeholder="http://localhost:8686">
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
                             <div style="flex: 1; position: relative; display: flex;">
-                                <input type="password" id="setting-lidarr-key" class="form-select" placeholder="Lidarr API Key" style="flex: 1; padding-right: 2.5rem;">
+                                <input autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other" type="text" id="setting-lidarr-key" class="form-select secret-field" placeholder="Lidarr API Key" style="flex: 1; padding-right: 2.5rem;">
                                 <button type="button" class="eye-toggle" onclick="togglePasswordVisibility('setting-lidarr-key', this)" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--jf-text-muted);">👁️</button>
                             </div>
                             <button class="btn btn-sm" onclick="testArrApi('lidarr', this)">🔌 Test</button>
@@ -2349,6 +2547,7 @@
                     const card = document.querySelector(`.media-card[data-id="${CSS.escape(id)}"]`);
                     if (card) applyCompareBadge(card, compareCache[serverId + ':' + id]);
                 });
+                applyQualityFilter();
             }
             ids.forEach(id => {
                 const card = document.querySelector(`.media-card[data-id="${CSS.escape(id)}"]`);
@@ -2943,12 +3142,14 @@
             else history.pushState(st, '');
         }
         window.addEventListener('popstate', async e => {
+            if (detailsHandledPop()) return;
             const st = e.state;
             if (!st || !st.jl) return;
             restoringHistory = true;
             try {
                 document.getElementById('settings-modal')?.classList.remove('active');
                 closeDownloadModal();
+                hideDetails();
                 if (st.view === 'sync') { setActiveTab('sync'); await showSyncPanel(); return; }
                 if (st.view === 'downloads') { setActiveTab('downloads'); showDownloadsPanel(); return; }
                 if (st.view === 'history') { setActiveTab('history'); await loadHistory(); return; }
@@ -3218,13 +3419,8 @@
 
         function togglePasswordVisibility(inputId, button) {
             const input = document.getElementById(inputId);
-            if (input.type === 'password') {
-                input.type = 'text';
-                button.textContent = '🙈';
-            } else {
-                input.type = 'password';
-                button.textContent = '👁️';
-            }
+            const hidden = input.classList.toggle('secret-shown') === false;
+            button.textContent = hidden ? '👁️' : '🙈';
         }
 
         // ========================================
@@ -3531,6 +3727,26 @@
             document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
         }
 
+        // ---- Phones / foldables: slide-out menu with servers and libraries
+        const isMobileView = () => window.matchMedia('(max-width: 1100px)').matches;
+        function toggleDrawer(open) {
+            const root = document.documentElement;
+            root.classList.toggle('drawer-open', open === undefined ? !root.classList.contains('drawer-open') : !!open);
+        }
+        document.getElementById('drawer-btn')?.addEventListener('click', () => toggleDrawer());
+        document.getElementById('drawer-backdrop')?.addEventListener('click', () => toggleDrawer(false));
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleDrawer(false); });
+        document.addEventListener('click', e => {
+            // Picking a library, menu entry or tab closes the menu
+            if (e.target.closest('.library-item, .nav-item, .mobile-nav .nav-tab')) toggleDrawer(false);
+        });
+        window.addEventListener('popstate', () => toggleDrawer(false));
+        // Settings window closed -> highlight the tab for the page you're on again
+        new MutationObserver(() => {
+            const m = document.getElementById('settings-modal');
+            if (m && !m.classList.contains('active')) setActiveTab(currentView === 'analytics' ? '' : (currentView || 'browse'));
+        }).observe(document.getElementById('settings-modal'), { attributes: true, attributeFilter: ['class'] });
+
         function renderLibraryList(libs, errorMsg) {
             const container = document.getElementById('library-list');
             let html = '';
@@ -3588,6 +3804,7 @@
         }
 
         function openLibrary(libraryId, libraryName) {
+            if (!browseStack[0] || browseStack[0].id !== libraryId) browseFilters.genre = '';   // genres differ per library
             browseStack = [{ id: libraryId, name: libraryName }];
             browseMode = 'folder';
             document.getElementById('search-input').value = '';
@@ -3597,6 +3814,99 @@
 
         // Back-compat name used by older markup
         function browseLibrary(libraryId, libraryName) { openLibrary(libraryId, libraryName); }
+
+        // ---- Browse filters (what I have / quality / genre) ----
+        const browseFilters = { have: '', quality: '', genre: '', sort: '' };   // sort: '' = A-Z, 'added' = newest first
+        const genreCache = {};   // "serverId:folderId" -> [names]
+        try { Object.assign(browseFilters, JSON.parse(localStorage.getItem('jl_browse_filters') || '{}'), { genre: '' }); } catch (e) {}
+
+        async function loadGenres(folderId) {
+            const key = currentServerId + ':' + folderId;
+            if (genreCache[key]) return;
+            const d = await apiJson('/api/genres', { server_id: currentServerId, parent_id: folderId }).catch(() => ({}));
+            genreCache[key] = d.genres || [];
+            const sel = document.getElementById('flt-genre');
+            if (sel && browseStack[0] && browseStack[0].id === folderId) sel.outerHTML = genreSelectHtml();
+            wireFilterBar();
+        }
+
+        function genreSelectHtml() {
+            const list = genreCache[currentServerId + ':' + (browseStack[0] || {}).id] || [];
+            return `<select id="flt-genre" class="form-select flt-select" title="Genre (from the server's Jellyfin)">
+                <option value="">All genres</option>
+                ${list.map(g => `<option value="${escapeHtml(g)}" ${browseFilters.genre === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}
+            </select>`;
+        }
+
+        function filterBarHtml() {
+            if (browseMode !== 'folder' || !browseStack.length) return '';
+            const local = isLocalServer(currentServerId);
+            const opt = (v, label, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${label}</option>`;
+            const h = browseFilters.have, q = browseFilters.quality;
+            const active = (!local && h) || q || (browseStack.length === 1 && browseFilters.genre);
+            return `<div class="filter-bar">
+                <select id="flt-sort" class="form-select flt-select" title="Sort order">
+                    ${opt('', 'A–Z', browseFilters.sort)}${opt('added', '🆕 Newest added', browseFilters.sort)}
+                </select>
+                <span class="flt-label">🔎 Filter</span>
+                ${local ? '' : `<select id="flt-have" class="form-select flt-select" title="Things you already have">
+                    ${opt('', 'Everything', h)}
+                    ${opt('hide', 'Hide what I have', h)}
+                    ${opt('hide_same', 'Hide what I have, unless theirs is better', h)}
+                    ${opt('only', 'Only what I have', h)}
+                    ${opt('only_better', 'Only better quality than mine', h)}
+                </select>`}
+                <select id="flt-quality" class="form-select flt-select" title="Quality">
+                    ${opt('', 'Any quality', q)}${opt('4K', '4K', q)}${opt('1080p', '1080p', q)}${opt('HDR', 'HDR / Dolby Vision', q)}${opt('DV', 'Dolby Vision', q)}
+                </select>
+                ${browseStack.length === 1 ? genreSelectHtml() : ''}
+                ${active ? '<button class="btn btn-sm" id="flt-clear">✕ Clear</button>' : ''}
+                ${!local && (h === 'hide_same' || h === 'only_better') ? '<span class="flt-note">Quality is compared on this page as each title is checked.</span>' : ''}
+            </div>`;
+        }
+
+        function wireFilterBar() {
+            const change = () => {
+                browseFilters.have = document.getElementById('flt-have')?.value || '';
+                browseFilters.quality = document.getElementById('flt-quality')?.value || '';
+                const g = document.getElementById('flt-genre');
+                if (g) browseFilters.genre = g.value;
+                browseFilters.sort = document.getElementById('flt-sort')?.value || '';
+                try { localStorage.setItem('jl_browse_filters', JSON.stringify({ have: browseFilters.have, quality: browseFilters.quality, sort: browseFilters.sort })); } catch (e) {}
+                loadFolder(1);
+            };
+            ['flt-sort', 'flt-have', 'flt-quality', 'flt-genre'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.dataset.wired) { el.dataset.wired = '1'; el.addEventListener('change', change); }
+            });
+            const clr = document.getElementById('flt-clear');
+            if (clr && !clr.dataset.wired) {
+                clr.dataset.wired = '1';
+                clr.addEventListener('click', () => {
+                    Object.assign(browseFilters, { have: '', quality: '', genre: '' });   // sort order stays
+                    try { localStorage.setItem('jl_browse_filters', JSON.stringify({ sort: browseFilters.sort })); } catch (e) {}
+                    loadFolder(1);
+                });
+            }
+        }
+
+        // Same/better quality filters need the per-title comparison, so they're applied as results come in
+        function applyQualityFilter() {
+            const h = browseFilters.have;
+            if (isLocalServer(currentServerId) || (h !== 'hide_same' && h !== 'only_better')) {
+                document.querySelectorAll('.media-card.flt-hidden').forEach(c => c.classList.remove('flt-hidden'));
+                return;
+            }
+            document.querySelectorAll('.media-card').forEach(card => {
+                const item = allMediaItems.find(i => i.Id === card.dataset.id);
+                if (!item) return;
+                const owned = item.ExistsLocally === 'full' || completedIds.has(item.Id);   // partly-owned shows stay (they have missing episodes)
+                const r = compareCache[currentServerId + ':' + item.Id];
+                const better = !!(r && r.upgrade);
+                const hide = h === 'hide_same' ? (owned && !better) : !better;
+                card.classList.toggle('flt-hidden', hide);
+            });
+        }
 
         function openFolder(id, name, status, type) {
             browseStack.push({ id, name, status, type });
@@ -3618,8 +3928,17 @@
             const requestId = ++browseRequest;
             const grid = document.getElementById('media-grid');
             grid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><p>Loading...</p></div>';
+            if (browseStack.length === 1) loadGenres(folder.id);
+            const f = browseFilters;
+            const serverFilters = {
+                have: (f.have === 'hide' || f.have === 'only') ? f.have : (f.have === 'only_better' ? 'only' : ''),
+                quality: f.quality || '',
+                genre: browseStack.length === 1 ? (f.genre || '') : ''   // genre applies to the library level
+            };
+            if (serverFilters.have || serverFilters.quality) grid.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;"><p>Filtering the whole library...</p></div>';
             const data = await apiJson('/api/browse_remote', {
-                server_id: currentServerId, parent_id: folder.id, page, items_per_page: itemsPerPage()
+                server_id: currentServerId, parent_id: folder.id, page, items_per_page: itemsPerPage(), sort: f.sort || '',
+                filters: isLocalServer(currentServerId) ? { genre: serverFilters.genre, quality: serverFilters.quality } : serverFilters
             });
             if (requestId !== browseRequest) return;
             if (data.error) {
@@ -3644,9 +3963,9 @@
             if (browseStack.length || browseMode === 'search') {
                 renderBrowseView();
             } else if (currentServerId) {
-                showGridMessage('📚', 'Pick a library', 'Choose a library on the left to browse it.');
+                showGridMessage('📚', 'Pick a library', isMobileView() ? 'Tap ☰ at the top left to choose a library.' : 'Choose a library on the left to browse it.');
             } else {
-                showGridMessage('📡', 'Select a Server', 'Choose a server to browse its library.');
+                showGridMessage('📡', 'Select a Server', isMobileView() ? 'Tap ☰ at the top left to choose a server.' : 'Choose a server to browse its library.');
             }
         }
 
@@ -3659,6 +3978,17 @@
                 case 'DV': return !!item.IsDolbyVision;
                 default: return true;
             }
+        }
+
+        // "today", "3d ago", "5w ago", "Mar 2024" - when it showed up on their server
+        function addedAgo(iso) {
+            const t = Date.parse(iso);
+            if (!t) return '';
+            const days = Math.floor((Date.now() - t) / 86400000);
+            if (days < 1) return 'today';
+            if (days < 14) return `${days}d ago`;
+            if (days < 60) return `${Math.floor(days / 7)}w ago`;
+            return new Date(t).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
         }
 
         function itemMeta(item) {
@@ -3676,6 +4006,7 @@
             else if (item.Type === 'BoxSet' && item.ChildCount) parts.push(`${item.ChildCount} items`);
             else if (item.Type && item.Type !== 'Episode') parts.push(item.Type);
             if (item.CommunityRating) parts.push(`⭐ ${Number(item.CommunityRating).toFixed(1)}`);
+            if (browseFilters.sort === 'added' && item.DateAdded) parts.unshift(`🆕 ${addedAgo(item.DateAdded)}`);
             return parts.join(' • ');
         }
 
@@ -3740,6 +4071,7 @@
             if (currentView !== 'browse') return;
             const grid = document.getElementById('media-grid');
             let html = breadcrumbHtml();
+            html += filterBarHtml();
             html += '<div class="compare-banner" id="compare-banner" style="display: none;"></div>';
             if (browseMode === 'folder') html += pagerHtml('top');
             if (allMediaItems.length === 0) {
@@ -3763,6 +4095,8 @@
                 } else if (e.target.closest('.card-dl-btn')) {
                     e.stopPropagation();
                     openDownloadModal([item]);
+                } else if (DETAIL_TYPES.includes(item.Type)) {
+                    openDetailsModal(item);
                 } else if (item.IsFolder) {
                     openFolder(item.Id, item.Name, item.Type === 'Series' ? item.Status : null, item.Type);
                 } else if (item.ExistsLocally === 'full' || completedIds.has(item.Id)) {
@@ -3774,6 +4108,8 @@
                 }
             }));
             wirePager(grid);
+            wireFilterBar();
+            applyQualityFilter();
             document.getElementById('download-folder-btn')?.addEventListener('click', () => {
                 const current = browseStack[browseStack.length - 1];
                 openDownloadModal([{ Id: current.id, Name: current.name, IsFolder: true }]);
@@ -3781,6 +4117,202 @@
             loadVisibleSizes();
             loadComparisons();
             loadCompareBanner();
+        }
+
+        // ========================================
+        // POSTER DETAILS WINDOW (like Jellyfin's item page)
+        // ========================================
+        const DETAIL_TYPES = ['Movie', 'Episode', 'Series', 'BoxSet', 'MusicVideo', 'Video'];
+        let detailsRequest = 0;
+
+        // The window gets its own history entry, so the phone's Back button closes it
+        let dtPushed = false, dtIgnorePop = false;
+        function hideDetails() {
+            document.getElementById('details-modal')?.classList.remove('active');
+            detailsRequest++;
+            dtPushed = false;
+        }
+        function closeDetailsModal() {
+            const wasPushed = dtPushed;
+            hideDetails();
+            if (wasPushed && history.state && history.state.dt) { dtIgnorePop = true; history.back(); }
+        }
+        // Back pressed while the window is open: just close it, stay where you are
+        function detailsHandledPop() {
+            if (dtIgnorePop) { dtIgnorePop = false; return true; }
+            if (document.getElementById('details-modal')?.classList.contains('active')) { hideDetails(); return true; }
+            return false;
+        }
+
+        function ensureDetailsModal() {
+            if (document.getElementById('details-modal')) return;
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay';
+            modal.id = 'details-modal';
+            modal.innerHTML = `<div class="modal"><button class="modal-close dt-close" onclick="closeDetailsModal()" title="Close">✕</button>
+                <div class="modal-body" id="dt-content"></div></div>`;
+            modal.addEventListener('click', e => { if (e.target === modal) closeDetailsModal(); });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && modal.classList.contains('active') && !document.getElementById('download-modal')?.classList.contains('active')) closeDetailsModal();
+            });
+            document.body.appendChild(modal);
+        }
+
+        function imgUrl(id, opts = '') {
+            return `/api/image/${encodeURIComponent(currentServerId)}/${encodeURIComponent(id)}${opts}`;
+        }
+
+        async function openDetailsModal(item) {
+            if (!currentServerId) return;
+            ensureDetailsModal();
+            const req = ++detailsRequest;
+            const serverId = currentServerId;
+            const el = document.getElementById('dt-content');
+            el.innerHTML = `<div class="dt-loading">Loading ${escapeHtml(item.Name)}…</div>`;
+            el.scrollTop = 0;
+            document.getElementById('details-modal').classList.add('active');
+            if (!dtPushed) { history.pushState(Object.assign({}, history.state || {}, { dt: 1 }), ''); dtPushed = true; }
+
+            const local = isLocalServer(serverId);
+            const owned = item.ExistsLocally === 'full' || completedIds.has(item.Id);
+            const partial = item.ExistsLocally === 'partial';
+            const [d, cmp] = await Promise.all([
+                apiJson('/api/item_details', { server_id: serverId, item_id: item.Id }),
+                (!local && (owned || partial) && ['Series', 'Movie'].includes(item.Type))
+                    ? apiJson('/api/compare_detail', { server_id: serverId, item_id: item.Id }).catch(() => ({}))
+                    : Promise.resolve({})
+            ]);
+            if (req !== detailsRequest || serverId !== currentServerId) return;
+            if (!d || d.error) {
+                el.innerHTML = `<div class="dt-loading">⚠️ ${escapeHtml((d && d.error) || 'Could not load details')}</div>`;
+                return;
+            }
+            if (cmp && cmp.owned) compareCache[serverId + ':' + item.Id] = Object.assign(compareCache[serverId + ':' + item.Id] || {}, cmp);
+            el.innerHTML = detailsHtml(item, d, cmp || {}, { local, owned, partial });
+            wireDetails(item, d, cmp || {});
+        }
+
+        function detailsHtml(item, d, cmp, st) {
+            const isEp = d.type === 'Episode';
+            const backdrop = d.backdrop_id ? imgUrl(d.backdrop_id, '?type=Backdrop&maxWidth=1280') : '';
+            const poster = (d.has_primary || item.HasPrimary) ? imgUrl(item.Id, `?maxWidth=${isEp ? 600 : 400}`) : '';
+
+            // meta line
+            const meta = [];
+            if (isEp && d.episode != null) meta.push(`S${String(d.season ?? 0).padStart(2, '0')}E${String(d.episode).padStart(2, '0')}`);
+            if (d.type === 'Series' && d.year) meta.push(d.status === 'Ended' && d.end_year && d.end_year != d.year ? `${d.year}–${d.end_year}` : (d.status === 'Continuing' ? `${d.year}–Present` : d.year));
+            else if (isEp && d.premiere) meta.push(new Date(d.premiere + 'T00:00:00').toLocaleDateString());
+            else if (d.year) meta.push(d.year);
+            if (d.official_rating) meta.push(`<span class="dt-rated">${escapeHtml(d.official_rating)}</span>`);
+            if (d.runtime_min) meta.push(d.runtime_min >= 60 ? `${Math.floor(d.runtime_min / 60)}h ${d.runtime_min % 60}m` : `${d.runtime_min}m`);
+            if (d.community_rating) meta.push(`⭐ ${Number(d.community_rating).toFixed(1)}`);
+            if (d.critic_rating) meta.push(`🍅 ${d.critic_rating}%`);
+            if (d.type === 'Series' && d.status) meta.push(d.status === 'Continuing' ? '🟢 Continuing' : `⏹ ${escapeHtml(d.status)}`);
+            if (d.type === 'Series' && d.child_count) meta.push(`${d.child_count} season${d.child_count === 1 ? '' : 's'}`);
+            if (d.type === 'BoxSet' && d.child_count) meta.push(`${d.child_count} items`);
+            if (d.size_human) meta.push(`💾 ${escapeHtml(d.size_human)}`);
+            else if (sizeCache[currentServerId + ':' + item.Id]) meta.push(sizeCache[currentServerId + ':' + item.Id]);
+
+            // badges - same ones as the poster
+            const b = [];
+            const res = (d.video && d.video.resolution) || item.Resolution;
+            if (res === '4K') b.push('<span class="quality-badge q4k">4K</span>');
+            else if (res) b.push(`<span class="quality-badge">${escapeHtml(res)}</span>`);
+            const rng = (d.video && d.video.range) || '';
+            if (item.IsDolbyVision || /DOVI/i.test(rng)) b.push('<span class="quality-badge dv">DV</span>');
+            else if (item.IsHDR || /HDR|HLG/i.test(rng)) b.push('<span class="quality-badge hdr">HDR</span>');
+            if (d.video && d.video.codec) b.push(`<span class="dt-pill">${escapeHtml(d.video.codec)}</span>`);
+            if (st.local) b.push('<span class="dt-pill">🏠 Your local server</span>');
+            else if (cmp.owned && cmp.missing > 0) b.push(`<span class="dt-pill miss">◐ You have ${cmp.have} of ${cmp.total} episodes · ${cmp.missing} missing</span>`);
+            else if (cmp.owned && d.type === 'Series' && cmp.total) b.push(`<span class="dt-pill have">✓ You have all ${cmp.total} episodes${cmp.local_quality && cmp.local_quality !== '?' ? ' (' + escapeHtml(cmp.local_quality) + ')' : ''}</span>`);
+            else if (st.owned || cmp.owned) b.push(`<span class="dt-pill have">✓ You have this${cmp.local_quality && cmp.local_quality !== '?' ? ' (' + escapeHtml(cmp.local_quality) + ')' : ''}</span>`);
+            else if (st.partial) b.push('<span class="dt-pill miss">◐ You have part of this</span>');
+            if (cmp.upgrade) b.push(`<span class="dt-pill better">⬆ Better quality available: ${escapeHtml(cmp.remote_quality || '')}</span>`);
+
+            // buttons
+            const a = [];
+            const canSkip = !st.local && ['Series', 'Movie', 'BoxSet'].includes(d.type);
+            if (!st.local) {
+                if (!st.owned) a.push(`<button class="btn btn-primary" data-dt="download">⬇ Download${d.is_folder ? ' all' : ''}</button>`);
+                if (cmp.owned && cmp.missing > 0) a.push(`<button class="btn btn-primary" data-dt="missing">⬇ Download ${cmp.missing} missing</button>`);
+                if (cmp.upgrade && (cmp.upgrades || []).length) a.push(`<button class="btn ${cmp.upgrades_allowed ? '' : 'pro-locked-btn'}" data-dt="upgrade">⬆ Get better quality${cmp.upgrades_allowed ? '' : ' 🔒 PRO'}</button>`);
+                if (st.owned && !cmp.upgrade) a.push(`<button class="btn" data-dt="download">⬇ Download again</button>`);
+            }
+            if (d.is_folder) a.push(`<button class="btn" data-dt="browse">📂 ${d.type === 'Series' ? 'Browse episodes' : 'Open'}</button>`);
+            if (canSkip) a.push(`<button class="btn" data-dt="skip">🚫 Never sync</button>`);
+            if (d.imdb) a.push(`<a class="btn" href="https://www.imdb.com/title/${encodeURIComponent(d.imdb)}/" target="_blank" rel="noopener noreferrer">IMDb ↗</a>`);
+
+            // facts
+            const facts = [];
+            if (d.directors.length) facts.push(['Director', d.directors.join(', ')]);
+            if (d.studios.length) facts.push([d.type === 'Series' ? 'Network' : 'Studio', d.studios.join(', ')]);
+            if (d.video) facts.push(['Video', [d.video.resolution, d.video.codec, d.video.range, d.video.bitrate ? (d.video.bitrate / 1e6).toFixed(1) + ' Mbps' : ''].filter(Boolean).join(' · ')]);
+            if (d.audio.length) facts.push(['Audio', d.audio.map(x => x.title).join(' / ')]);
+            if (d.subtitles.length) facts.push(['Subtitles', d.subtitles.join(', ')]);
+            if (d.container) facts.push(['File', [d.container, d.size_human].filter(Boolean).join(' · ')]);
+
+            // per-season "have" count when you own part of the show
+            const seasonHave = s => {
+                const c = cmp.owned && cmp.by_season && s.index != null ? cmp.by_season[String(s.index)] : null;
+                if (!c) return s.episodes ? `<div class="dt-sub">${s.episodes} episodes</div>` : '';
+                if (c.have >= c.total) return `<div class="dt-sub dt-have">✓ All ${c.total}</div>`;
+                return `<div class="dt-sub ${c.have ? 'dt-part' : ''}">${c.have ? `${c.have} of ${c.total}` : `${c.total} episodes · none yet`}</div>`;
+            };
+            const seasons = (d.seasons || []).map(s => `
+                <button class="dt-season" data-season="${escapeHtml(s.id)}" title="Browse ${escapeHtml(s.name)}">
+                    <div class="dt-thumb" ${s.has_primary ? `style="background-image:url('${imgUrl(s.id, '?maxWidth=240')}')"` : ''}>${s.has_primary ? '' : '📺'}</div>
+                    <div>${escapeHtml(s.name)}</div>${seasonHave(s)}
+                </button>`).join('');
+            const cast = d.cast.map(p => `
+                <div class="dt-person">
+                    <div class="dt-thumb" ${p.has_image && p.id ? `style="background-image:url('${imgUrl(p.id, '?maxWidth=180')}')"` : ''}>${p.has_image ? '' : '👤'}</div>
+                    <div>${escapeHtml(p.name)}</div>${p.role ? `<div class="dt-sub">${escapeHtml(p.role)}</div>` : ''}
+                </div>`).join('');
+
+            return `
+                <div class="dt-hero" ${backdrop ? `style="background-image:url('${backdrop}')"` : ''}>
+                    <div class="dt-hero-inner">
+                        <div class="dt-poster ${isEp ? 'wide' : ''}">${typeIcon(d.type)}${poster ? `<img src="${poster}" alt="" onerror="this.remove()">` : ''}</div>
+                        <div class="dt-head">
+                            ${isEp && d.series_name ? `<div class="dt-series">${escapeHtml(d.series_name)}</div>` : ''}
+                            <div class="dt-title">${escapeHtml(d.name || item.Name)}</div>
+                            <div class="dt-meta">${meta.map(m => `<span>${m}</span>`).join('')}</div>
+                            <div class="dt-badges">${b.join('')}</div>
+                        </div>
+                    </div>
+                </div>
+                ${a.length ? `<div class="dt-actions">${a.join('')}</div>` : ''}
+                <div class="dt-body">
+                    ${d.tagline ? `<div class="dt-tagline">${escapeHtml(d.tagline)}</div>` : ''}
+                    <div class="dt-overview">${d.overview ? escapeHtml(d.overview) : '<span class="muted">No description available.</span>'}</div>
+                    ${d.genres.length ? `<div class="dt-genres">${d.genres.map(g => `<span class="dt-pill">${escapeHtml(g)}</span>`).join('')}</div>` : ''}
+                    ${facts.length ? `<dl class="dt-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`).join('')}</dl>` : ''}
+                    ${seasons ? `<div class="dt-section-title">Seasons</div><div class="dt-row">${seasons}</div>` : ''}
+                    ${cast ? `<div class="dt-section-title">Cast</div><div class="dt-row">${cast}</div>` : ''}
+                </div>`;
+        }
+
+        function wireDetails(item, d, cmp) {
+            const el = document.getElementById('dt-content');
+            const browseInto = () => {
+                hideDetails();
+                openFolder(item.Id, item.Name, item.Type === 'Series' ? (item.Status || d.status) : null, item.Type);
+            };
+            el.querySelectorAll('[data-dt]').forEach(btn => btn.addEventListener('click', () => {
+                switch (btn.dataset.dt) {
+                    case 'download': openDownloadModal([item]); break;
+                    case 'missing': closeDetailsModal(); setTimeout(() => downloadMissing(cmp, { id: item.Id, name: item.Name }), 50); break;
+                    case 'upgrade': replaceWithBetter(cmp, item.Name); break;
+                    case 'browse': browseInto(); break;
+                    case 'skip': addToSkipList(item); break;
+                }
+            }));
+            el.querySelectorAll('[data-season]').forEach(btn => btn.addEventListener('click', () => {
+                const s = (d.seasons || []).find(x => x.id === btn.dataset.season);
+                hideDetails();
+                browseStack.push({ id: item.Id, name: item.Name, status: item.Status || d.status, type: 'Series' });
+                openFolder(s.id, s.name, null, 'Season');
+            }));
         }
 
         // Back-compat
@@ -4073,6 +4605,8 @@
                 return;
             }
             const entries = downloadEntries(status);
+            const badge = document.getElementById('mnav-dl-count');
+            if (badge) { badge.textContent = entries.length > 99 ? '99+' : entries.length; badge.hidden = !entries.length; }
 
             const side = document.getElementById('downloads-list');
             if (side) {
@@ -4108,6 +4642,7 @@
                     const stats = await fetch('/api/stats').then(r => r.json());
                     document.getElementById('stat-today').textContent = stats.today_count || 0;
                     document.getElementById('stat-total').textContent = stats.total_files || 0;
+                    updateDiskRing(stats.disk);
                     setText('dash-stat-today', stats.today_count || 0);
                     setText('dash-stat-today-size', stats.today_human || '0 B');
                     setText('dash-stat-total', stats.total_human || '0 B');
@@ -4119,6 +4654,24 @@
             setText('dash-stat-queue', entries.length);
             setText('dash-stat-mappings', (currentConfig.mappings || []).length);
             setText('dash-stat-autosync', currentConfig.auto_sync_enabled ? `Daily at ${currentConfig.sync_time || '04:00'}` : 'Auto sync off');
+        }
+
+        // Sidebar circle: how full the download drive is, plus "xx free of xx"
+        function updateDiskRing(disk) {
+            const box = document.getElementById('disk-ring');
+            if (!box) return;
+            if (!disk || !disk.total) { box.hidden = true; return; }
+            // same units as Unraid's own Main page (1 TB = 1024 GB)
+            const size = b => { const u = ['B', 'KB', 'MB', 'GB', 'TB', 'PB']; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return `${b >= 100 ? Math.round(b) : b.toFixed(1)} ${u[i]}`; };
+            const pct = Math.min(100, Math.max(0, disk.used_pct));
+            const fill = document.getElementById('dr-fill');
+            fill.setAttribute('stroke-dasharray', `${pct} 100`);
+            fill.classList.toggle('warn', pct >= 80 && pct < 90);
+            fill.classList.toggle('full', pct >= 90);
+            document.getElementById('dr-pct').textContent = `${Math.round(pct)}%`;
+            document.getElementById('dr-free').textContent = `${size(disk.free)} free`;
+            document.getElementById('dr-of').textContent = `of ${size(disk.total)}`;
+            box.hidden = false;
         }
 
         // Back-compat
@@ -4192,14 +4745,16 @@
                         <h3>🔄 Sync</h3>
                         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                             <button class="btn" id="scan-libs-btn">📚 Refresh Libraries</button>
-                            <button class="btn" id="sync-dupes-btn" title="Also downloads things you already have">♻️ Sync Duplicate Media</button>
+                            <button class="btn" id="sync-check-btn" title="Rescan your library and compare it with the remote one - downloads nothing">🔍 Re-check What I Have</button>
                             <button class="btn btn-primary" id="sync-now-btn">🔄 Sync Media</button>
                         </div>
                     </div>
                     <p class="muted" style="font-size: 0.85rem; margin-bottom: 1rem;">
-                        Map a remote library to a folder. <strong>Sync Media</strong> downloads anything you don't already have
-                        (matched by IMDb/TMDB/TVDB IDs and by title + year). <strong>Sync Duplicate Media</strong> also re-downloads things you have.
+                        Map a remote library to a folder. <strong>Re-check What I Have</strong> rescans your library and shows what you have
+                        and what you're missing - it doesn't download anything. <strong>Sync Media</strong> downloads anything you don't already have
+                        (matched by IMDb/TMDB/TVDB IDs and by title + year), skipping anything already in your download queue.
                     </p>
+                    <div id="sync-progress" class="sync-progress" style="display: none;"></div>
                     <div id="sync-status"></div>
 
                     <div class="sync-card">
@@ -4235,8 +4790,9 @@
                     </div>
                 </div>`;
 
-            document.getElementById('sync-now-btn').addEventListener('click', () => startSync(false));
-            document.getElementById('sync-dupes-btn').addEventListener('click', () => startSync(true));
+            document.getElementById('sync-now-btn').addEventListener('click', () => startSync('download'));
+            document.getElementById('sync-check-btn').addEventListener('click', () => startSync('check'));
+            pollSyncProgress();
             document.getElementById('scan-libs-btn').addEventListener('click', scanLibraries);
             document.getElementById('add-mapping-btn').addEventListener('click', addMapping);
             document.getElementById('cancel-map-edit').addEventListener('click', cancelMappingEdit);
@@ -4356,13 +4912,66 @@
         }
 
 
-        async function startSync(includeExisting = false) {
-            if (includeExisting && !confirm('Sync Duplicate Media downloads everything in your mapped libraries, including items you already have. Continue?')) return;
-            const data = await apiJson('/api/sync', { include_existing: !!includeExisting });
+        async function startSync(mode = 'download') {
+            if (mode !== 'check' && mode !== 'download') mode = 'download';
+            const data = await apiJson('/api/sync', { mode });
             if (data.status === 'started') {
-                showToast(`${includeExisting ? 'Duplicate sync' : 'Sync'} started for ${data.mappings} mapping${data.mappings === 1 ? '' : 's'} — new items will appear in Downloads`, 'success');
+                showToast(mode === 'check'
+                    ? 'Re-checking your library against the remote one - nothing will be downloaded'
+                    : `Sync started for ${data.mappings} mapping${data.mappings === 1 ? '' : 's'} — new items will appear in Downloads`, 'success');
+                pollSyncProgress();
             } else {
                 showToast(data.error || 'Failed to start sync', 'error');
+            }
+        }
+
+        async function cancelSync() {
+            const r = await apiJson('/api/sync/cancel', {});
+            showToast(r.removed ? `Sync cancelled - removed ${r.removed} item(s) it had queued` : 'Sync cancelled', 'info');
+            updateDownloadStatus?.();
+            pollSyncProgress();
+        }
+
+        let syncPollTimer = null;
+        async function pollSyncProgress() {
+            clearTimeout(syncPollTimer);
+            const el = document.getElementById('sync-progress');
+            if (!el) return;   // left the Sync page
+            let st;
+            try { st = (await fetch('/api/status').then(r => r.json())).sync_progress; } catch (e) { st = null; }
+            if (!st) { syncPollTimer = setTimeout(pollSyncProgress, 3000); return; }
+            const isCheck = st.mode === 'check';
+            const results = (st.results || []).map(r => r.error
+                ? `<li>⚠️ ${escapeHtml(r.library)} (${escapeHtml(r.server)}): ${escapeHtml(r.error)}</li>`
+                : `<li><strong>${escapeHtml(r.library)}</strong> on ${escapeHtml(r.server)}: you have <strong>${r.have}</strong> of ${r.total}` +
+                  ` · <strong>${r.missing}</strong> missing${isCheck ? '' : ` · ${r.queued} queued`}${r.skipped ? ` · ${r.skipped} on never-sync list` : ''}</li>`).join('');
+            const recent = st.finished && (Date.now() / 1000 - st.finished < 3600);
+            if (st.running) {
+                el.style.display = 'block';
+                el.innerHTML = `<div class="sp-head"><span>${isCheck ? '🔍 Re-checking' : '🔄 Syncing'} - ${escapeHtml(st.phase || '')}</span>
+                        <button class="btn btn-sm" id="sync-cancel-btn">✕ Cancel</button></div>
+                    <div class="progress-bar sp-bar"><div class="progress-fill" style="width: ${st.percent || 0}%"></div></div>
+                    <div class="sp-meta">${st.percent || 0}%${st.queued ? ` · ${st.queued} queued so far` : ''}</div>
+                    ${results ? `<ul class="sp-results">${results}</ul>` : ''}`;
+                document.getElementById('sync-cancel-btn').addEventListener('click', cancelSync);
+                ['sync-now-btn', 'sync-check-btn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = true; });
+                syncPollTimer = setTimeout(pollSyncProgress, 1500);
+                return;
+            }
+            ['sync-now-btn', 'sync-check-btn'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = false; });
+            if (recent && st.phase && st.phase !== 'Idle') {
+                const title = st.phase === 'Cancelled' ? '⏹ Cancelled' : st.phase === 'Error' ? `⚠️ ${escapeHtml(st.message || 'Error')}`
+                    : isCheck ? '✅ Re-check finished' : `✅ Sync finished - ${st.queued} item(s) queued`;
+                const missing = (st.results || []).reduce((n, r) => n + (r.missing || 0), 0);
+                el.style.display = 'block';
+                el.innerHTML = `<div class="sp-head"><span>${title}</span>
+                        ${isCheck && missing && st.phase === 'Done' ? `<button class="btn btn-sm btn-primary" id="sync-get-missing">⬇ Download ${missing} missing</button>` : ''}</div>
+                    ${results ? `<ul class="sp-results">${results}</ul>` : ''}`;
+                document.getElementById('sync-get-missing')?.addEventListener('click', () => {
+                    if (confirm(`Queue ${missing.toLocaleString()} missing item(s) for download?\n\nYou can cancel the sync while it's queueing, and that removes what it queued.`)) startSync('download');
+                });
+            } else {
+                el.style.display = 'none';
             }
         }
 
